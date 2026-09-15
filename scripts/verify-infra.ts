@@ -26,7 +26,12 @@ const REQUIRED_APP_ENV = [
   "MINDBODY_DEVELOPER_API_KEY",
 ] as const;
 
-const MARKETPLACE_ENV = ["NEXT_PUBLIC_SUPPORT_EMAIL"] as const;
+const MARKETPLACE_ENV = [
+  "NEXT_PUBLIC_SUPPORT_EMAIL",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_ID_MONTHLY",
+] as const;
 
 const PUBLIC_PATHS = ["/", "/terms", "/privacy", "/setup-guide"] as const;
 
@@ -165,7 +170,19 @@ function runStaticChecks(): void {
   if (!checkoutTs.includes("trial_period_days")) {
     fail("Checkout must pass Stripe trial_period_days");
   }
+  if (
+    checkoutTs.includes("card: { number") ||
+    checkoutTs.includes("payment_method_data")
+  ) {
+    fail("Checkout must not collect card numbers in this app");
+  }
   ok("Stripe Checkout is a card-required trial");
+
+  const listingMd = readRepoFile("docs/LISTING.md");
+  if (!listingMd.includes("$150")) {
+    fail("Listing copy must publish the $150/month price");
+  }
+  ok("Listing copy includes $150/month");
 
   const stripeWebhook = readRepoFile("app/api/webhooks/stripe/route.ts");
   if (!stripeWebhook.includes("constructEvent")) {
@@ -266,6 +283,17 @@ function runEnvChecks(): void {
     } else {
       ok(key);
     }
+  }
+
+  const stripeKey = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  if (stripeKey.startsWith("sk_live_")) {
+    fail("STRIPE_SECRET_KEY in .env.local is a live key — use sk_test_ until we switch");
+  } else if (stripeKey.startsWith("sk_test_")) {
+    ok("STRIPE_SECRET_KEY is test-mode");
+  }
+
+  if (env.BILLING_ENFORCEMENT?.trim().toLowerCase() === "true") {
+    warn("BILLING_ENFORCEMENT is true locally — do not set this on production until we say so");
   }
 
   if (env.SQS_QUEUE_URL?.trim()) {

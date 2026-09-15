@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { getSupportEmail } from "@/lib/support";
 
 export const metadata: Metadata = {
-  title: "Terms of Service · Mindbody ↔ HubSpot Sync",
+  title: "Terms of Service | Mindbody Sync",
   description:
-    "Terms of Service for the Mindbody ↔ HubSpot Sync HubSpot marketplace app",
+    "Terms of Service for the Mindbody Sync HubSpot marketplace app",
 };
 
 export default function TermsPage() {
@@ -21,14 +21,14 @@ export default function TermsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             Terms of Service
           </h1>
-          <p className="text-sm text-slate-500">Last updated: September 2, 2026</p>
+          <p className="text-sm text-slate-500">Last updated: September 15, 2026</p>
         </header>
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-slate-900">Agreement</h2>
           <p>
             These Terms of Service (&quot;Terms&quot;) govern your access to and
-            use of Mindbody ↔ HubSpot Sync (&quot;the App&quot;), a software
+            use of Mindbody Sync (&quot;the App&quot;), a software
             integration operated by MethodData (&quot;we,&quot; &quot;us,&quot;
             or &quot;our&quot;). By installing the App, connecting your accounts,
             or using any part of the service, you agree to these Terms and to
@@ -179,10 +179,10 @@ export default function TermsPage() {
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-slate-900">Pricing</h2>
           <p>
-            The App is billed per HubSpot portal through Stripe. A payment
-            method is required to start a trial. After the trial, Stripe charges
-            the saved card unless you cancel in the App or the current period
-            ends after an uninstall.
+            The App is billed at USD $150 per month per HubSpot portal through
+            Stripe. A payment method is required to start a 14-day trial. After
+            the trial, Stripe charges the saved card unless you cancel in the
+            App or the current period ends after an uninstall.
           </p>
           <p>
             If you cancel your subscription in the App, you keep access until

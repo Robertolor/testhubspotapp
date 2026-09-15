@@ -1,4 +1,9 @@
 import type { MindbodyMappingSource } from "@/lib/db/types";
+import {
+  dealFieldAvailability,
+  dealWebhookPath,
+  type MindbodyFieldAvailability,
+} from "@/lib/mindbody/field-availability";
 
 export type MindbodyDealSource = MindbodyMappingSource;
 
@@ -13,9 +18,14 @@ export interface MindbodyDealFieldCatalogItem {
   label: string;
   type: string;
   source: MindbodyDealSource;
+  availability: MindbodyFieldAvailability;
+  webhookPath?: string;
 }
 
-type DealFieldDef = MindbodyDealFieldCatalogItem;
+type DealFieldDef = Omit<
+  MindbodyDealFieldCatalogItem,
+  "availability" | "webhookPath"
+>;
 
 const SALE_FIELDS: DealFieldDef[] = [
   { key: "saleId", label: "Sale ID", type: "string", source: "sale" },
@@ -26,6 +36,30 @@ const SALE_FIELDS: DealFieldDef[] = [
   { key: "amount", label: "Amount", type: "number", source: "sale" },
   { key: "saleDateTime", label: "Sale date", type: "datetime", source: "sale" },
   { key: "originalSaleDateTime", label: "Original sale date", type: "datetime", source: "sale" },
+  { key: "soldById", label: "Sold by ID", type: "string", source: "sale" },
+  { key: "soldByName", label: "Sold by name", type: "string", source: "sale" },
+  { key: "locationId", label: "Location ID", type: "number", source: "sale" },
+  { key: "siteId", label: "Site ID", type: "number", source: "sale" },
+  { key: "paymentId", label: "Payment ID", type: "string", source: "sale" },
+  {
+    key: "paymentMethodId",
+    label: "Payment method ID",
+    type: "string",
+    source: "sale",
+  },
+  {
+    key: "paymentMethodName",
+    label: "Payment method name",
+    type: "string",
+    source: "sale",
+  },
+  {
+    key: "paymentAmountPaid",
+    label: "Payment amount paid",
+    type: "number",
+    source: "sale",
+  },
+  { key: "paymentNotes", label: "Payment notes", type: "string", source: "sale" },
 ];
 
 const CONTRACT_FIELDS: DealFieldDef[] = [
@@ -57,6 +91,31 @@ const CONTRACT_FIELDS: DealFieldDef[] = [
   { key: "agreementDate", label: "Agreement date", type: "datetime", source: "contract" },
   { key: "autopayStatus", label: "Autopay status", type: "string", source: "contract" },
   { key: "locationId", label: "Location ID", type: "number", source: "contract" },
+  { key: "clientId", label: "Client ID", type: "string", source: "contract" },
+  { key: "contractId", label: "Contract type ID", type: "string", source: "contract" },
+  { key: "isAutoRenewing", label: "Auto renewing", type: "boolean", source: "contract" },
+  { key: "clientFirstName", label: "Client first name", type: "string", source: "contract" },
+  { key: "clientLastName", label: "Client last name", type: "string", source: "contract" },
+  { key: "clientEmail", label: "Client email", type: "string", source: "contract" },
+  {
+    key: "contractSoldByStaffId",
+    label: "Sold by staff ID",
+    type: "string",
+    source: "contract",
+  },
+  {
+    key: "contractSoldByStaffFirstName",
+    label: "Sold by staff first name",
+    type: "string",
+    source: "contract",
+  },
+  {
+    key: "contractSoldByStaffLastName",
+    label: "Sold by staff last name",
+    type: "string",
+    source: "contract",
+  },
+  { key: "siteId", label: "Site ID", type: "number", source: "contract" },
 ];
 
 const APPOINTMENT_FIELDS: DealFieldDef[] = [
@@ -72,9 +131,25 @@ const APPOINTMENT_FIELDS: DealFieldDef[] = [
   { key: "appointment_name", label: "Appointment name", type: "string", source: "appointment" },
   { key: "staff_id", label: "Staff ID", type: "string", source: "appointment" },
   { key: "staff_name", label: "Staff name", type: "string", source: "appointment" },
+  { key: "staff_first_name", label: "Staff first name", type: "string", source: "appointment" },
+  { key: "staff_last_name", label: "Staff last name", type: "string", source: "appointment" },
   { key: "resource_ids", label: "Resource IDs", type: "string", source: "appointment" },
   { key: "resource_names", label: "Resource names", type: "string", source: "appointment" },
   { key: "deal_name", label: "Deal name", type: "string", source: "appointment" },
+  { key: "location_id", label: "Location ID", type: "string", source: "appointment" },
+  { key: "duration_minutes", label: "Duration (minutes)", type: "number", source: "appointment" },
+  { key: "is_confirmed", label: "Confirmed", type: "boolean", source: "appointment" },
+  { key: "has_arrived", label: "Has arrived", type: "boolean", source: "appointment" },
+  { key: "notes", label: "Notes", type: "string", source: "appointment" },
+  { key: "client_email", label: "Client email", type: "string", source: "appointment" },
+  { key: "client_first_name", label: "Client first name", type: "string", source: "appointment" },
+  { key: "client_last_name", label: "Client last name", type: "string", source: "appointment" },
+  { key: "client_phone", label: "Client phone", type: "string", source: "appointment" },
+  { key: "gender_requested", label: "Gender requested", type: "string", source: "appointment" },
+  { key: "formula_notes", label: "Formula notes", type: "string", source: "appointment" },
+  { key: "icd_codes", label: "ICD codes", type: "string", source: "appointment" },
+  { key: "provider_id", label: "Provider ID", type: "string", source: "appointment" },
+  { key: "site_id", label: "Site ID", type: "number", source: "appointment" },
 ];
 
 const VISIT_FIELDS: DealFieldDef[] = [
@@ -93,6 +168,66 @@ const VISIT_FIELDS: DealFieldDef[] = [
   { key: "staff_id", label: "Staff ID", type: "string", source: "visit" },
   { key: "staff_name", label: "Staff name", type: "string", source: "visit" },
   { key: "deal_name", label: "Deal name", type: "string", source: "visit" },
+  { key: "class_id", label: "Class ID", type: "string", source: "visit" },
+  { key: "location_id", label: "Location ID", type: "string", source: "visit" },
+  { key: "signed_in_status", label: "Signed-in status", type: "string", source: "visit" },
+  { key: "item_id", label: "Item ID", type: "string", source: "visit" },
+  { key: "item_name", label: "Item name", type: "string", source: "visit" },
+  { key: "site_id", label: "Site ID", type: "number", source: "visit" },
+  { key: "client_unique_id", label: "Client unique ID", type: "string", source: "visit" },
+  { key: "client_first_name", label: "Client first name", type: "string", source: "visit" },
+  { key: "client_last_name", label: "Client last name", type: "string", source: "visit" },
+  { key: "client_email", label: "Client email", type: "string", source: "visit" },
+  { key: "client_phone", label: "Client phone", type: "string", source: "visit" },
+  { key: "max_capacity", label: "Max capacity", type: "number", source: "visit" },
+  { key: "web_capacity", label: "Web capacity", type: "number", source: "visit" },
+  { key: "total_booked", label: "Total booked", type: "number", source: "visit" },
+  { key: "web_booked", label: "Web booked", type: "number", source: "visit" },
+  { key: "total_waitlisted", label: "Total waitlisted", type: "number", source: "visit" },
+  { key: "client_pass_id", label: "Client pass ID", type: "string", source: "visit" },
+  {
+    key: "client_pass_sessions_total",
+    label: "Pass sessions total",
+    type: "number",
+    source: "visit",
+  },
+  {
+    key: "client_pass_sessions_deducted",
+    label: "Pass sessions deducted",
+    type: "number",
+    source: "visit",
+  },
+  {
+    key: "client_pass_sessions_remaining",
+    label: "Pass sessions remaining",
+    type: "number",
+    source: "visit",
+  },
+  {
+    key: "client_pass_activation",
+    label: "Pass activation date",
+    type: "datetime",
+    source: "visit",
+  },
+  {
+    key: "client_pass_expiration",
+    label: "Pass expiration date",
+    type: "datetime",
+    source: "visit",
+  },
+  {
+    key: "booking_from_waitlist",
+    label: "Booked from waitlist",
+    type: "boolean",
+    source: "visit",
+  },
+  {
+    key: "clients_visits_at_site",
+    label: "Client visits at site",
+    type: "number",
+    source: "visit",
+  },
+  { key: "item_site_id", label: "Item site ID", type: "number", source: "visit" },
 ];
 
 const SALE_PRIORITY = new Set(["saleId", "totalAmount", "clientId"]);
@@ -101,6 +236,14 @@ const CONTRACT_PRIORITY = new Set([
   "contractName",
   "contractStartDateTime",
 ]);
+
+function tagDealFields(items: DealFieldDef[]): MindbodyDealFieldCatalogItem[] {
+  return items.map((field) => ({
+    ...field,
+    availability: dealFieldAvailability(field.source, field.key),
+    webhookPath: dealWebhookPath(field.source, field.key),
+  }));
+}
 
 function sortDealFields(items: MindbodyDealFieldCatalogItem[]): MindbodyDealFieldCatalogItem[] {
   const priority =
@@ -128,19 +271,19 @@ export function parseMindbodyDealCatalogEntity(
 }
 
 export function listMindbodySaleFields(): MindbodyDealFieldCatalogItem[] {
-  return sortDealFields(SALE_FIELDS);
+  return sortDealFields(tagDealFields(SALE_FIELDS));
 }
 
 export function listMindbodyContractFields(): MindbodyDealFieldCatalogItem[] {
-  return sortDealFields(CONTRACT_FIELDS);
+  return sortDealFields(tagDealFields(CONTRACT_FIELDS));
 }
 
 export function listMindbodyAppointmentFields(): MindbodyDealFieldCatalogItem[] {
-  return sortDealFields(APPOINTMENT_FIELDS);
+  return sortDealFields(tagDealFields(APPOINTMENT_FIELDS));
 }
 
 export function listMindbodyVisitFields(): MindbodyDealFieldCatalogItem[] {
-  return sortDealFields(VISIT_FIELDS);
+  return sortDealFields(tagDealFields(VISIT_FIELDS));
 }
 
 export function listMindbodyDealFieldsForSource(

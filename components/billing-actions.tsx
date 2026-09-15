@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionFeedback } from "@/components/ui/action-feedback";
+import { monthlyCheckoutButtonLabel } from "@/lib/billing/offer";
 
 type PortalFlow = "default" | "cancel" | "payment_method";
 
@@ -235,7 +236,7 @@ export function BillingCheckoutButtons({
           disabled={pending !== null}
           onClick={() => startCheckout("monthly")}
         >
-          {includeTrial ? "Start 14-day trial" : "Subscribe"}
+          {monthlyCheckoutButtonLabel(includeTrial)}
         </Button>
         {showYearly ? (
           <Button

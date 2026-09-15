@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
+import {
+  isMindbodySiteLockedDown,
+  lockdownSkipMessage,
+} from "@/lib/mindbody/lockdown";
 import type { MindbodyAccount } from "@/lib/db/types";
 
 export function isMindbodyReadyForSync(
@@ -27,5 +31,17 @@ export async function requireMindbodyConfigured(
       settingsPath: "/settings",
     },
     { status: 400 }
+  );
+}
+
+export async function requireMindbodySyncNotLockedDown(
+  tenantId: string
+): Promise<NextResponse | null> {
+  const account = await getMindbodyAccountByTenant(tenantId);
+  if (!account || !isMindbodySiteLockedDown(account.site_id)) return null;
+
+  return NextResponse.json(
+    { error: lockdownSkipMessage(account.site_id) },
+    { status: 403 }
   );
 }

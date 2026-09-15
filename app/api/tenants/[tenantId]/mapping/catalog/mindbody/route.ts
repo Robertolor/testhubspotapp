@@ -38,6 +38,8 @@ export async function GET(
         type: field.type,
         groupName: "line_item",
         isCustom: false,
+        availability: field.availability,
+        webhookPath: field.webhookPath ?? null,
       })),
     });
   }
@@ -69,6 +71,8 @@ export async function GET(
         type: field.type,
         groupName: field.source,
         isCustom: false,
+        availability: field.availability,
+        webhookPath: field.webhookPath ?? null,
       })),
     });
   }

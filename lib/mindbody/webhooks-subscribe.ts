@@ -3,8 +3,11 @@ import { getSupabase } from "@/lib/db/client";
 import {
   getMindbodyDeveloperApiKey,
   MINDBODY_WEBHOOKS_API,
-  MINDBODY_WEBHOOK_EVENTS,
 } from "@/lib/mindbody/config";
+import {
+  isMindbodySiteLockedDown,
+  webhookEventIdsForSite,
+} from "@/lib/mindbody/lockdown";
 import { getAppUrl } from "@/lib/utils";
 
 interface SubscriptionResponse {
@@ -40,9 +43,20 @@ function referenceIdFor(tenantId: string): string {
   return `tenant-${tenantId}`;
 }
 
-async function remoteSubscriptionIsActive(
+function eventIdsMatch(
+  actual: string[] | undefined,
+  expected: readonly string[]
+): boolean {
+  const a = [...(actual ?? [])].sort();
+  const b = [...expected].sort();
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+async function remoteSubscriptionMatches(
   subscriptionId: string,
-  apiKey: string
+  apiKey: string,
+  webhookUrl: string,
+  eventIds: readonly string[]
 ): Promise<boolean> {
   const res = await fetch(
     `${MINDBODY_WEBHOOKS_API}/subscriptions/${subscriptionId}`,
@@ -52,7 +66,25 @@ async function remoteSubscriptionIsActive(
 
   const data = (await res.json()) as SubscriptionResponse;
   const status = data.Status ?? data.status;
-  return status === "Active";
+  const remoteUrl = data.webhookUrl;
+  return (
+    status === "Active" &&
+    (!remoteUrl || remoteUrl === webhookUrl) &&
+    eventIdsMatch(data.eventIds, eventIds)
+  );
+}
+
+function productionWebhookUrl(siteId: number): string {
+  const webhookUrl = `${getAppUrl()}/api/webhooks/mindbody`;
+  if (
+    isMindbodySiteLockedDown(siteId) &&
+    (webhookUrl.includes("localhost") || webhookUrl.includes("127.0.0.1"))
+  ) {
+    throw new Error(
+      "Refusing to subscribe a locked Mindbody site to a localhost webhook URL"
+    );
+  }
+  return webhookUrl;
 }
 
 async function listRemoteSubscriptions(
@@ -125,9 +157,10 @@ export async function getMindbodyWebhookSubscriptionStatus(
 
 export async function ensureMindbodyWebhookSubscription(
   tenantId: string,
-  _siteId: number
+  siteId: number
 ): Promise<void> {
-  const webhookUrl = `${getAppUrl()}/api/webhooks/mindbody`;
+  const webhookUrl = productionWebhookUrl(siteId);
+  const eventIds = webhookEventIdsForSite(siteId);
   const apiKey = getMindbodyDeveloperApiKey();
 
   const { data: existing } = await getSupabase()
@@ -137,11 +170,13 @@ export async function ensureMindbodyWebhookSubscription(
     .maybeSingle();
 
   if (existing?.status === "active" && existing.subscription_id) {
-    const stillActive = await remoteSubscriptionIsActive(
+    const matches = await remoteSubscriptionMatches(
       existing.subscription_id,
-      apiKey
+      apiKey,
+      webhookUrl,
+      eventIds
     );
-    if (stillActive) {
+    if (matches && eventIdsMatch(existing.event_ids ?? [], eventIds)) {
       return;
     }
   }
@@ -155,7 +190,7 @@ export async function ensureMindbodyWebhookSubscription(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      eventIds: [...MINDBODY_WEBHOOK_EVENTS],
+      eventIds: [...eventIds],
       eventSchemaVersion: 1,
       referenceId: referenceIdFor(tenantId),
       webhookUrl,
@@ -182,7 +217,7 @@ export async function ensureMindbodyWebhookSubscription(
       body: JSON.stringify({
         Status: "Active",
         webhookUrl,
-        eventIds: [...MINDBODY_WEBHOOK_EVENTS],
+        eventIds: [...eventIds],
       }),
     }
   );
@@ -208,7 +243,7 @@ export async function ensureMindbodyWebhookSubscription(
       subscription_id: subscriptionId,
       message_signature_key_encrypted: encryptSecret(sigKey),
       webhook_url: webhookUrl,
-      event_ids: [...MINDBODY_WEBHOOK_EVENTS],
+      event_ids: [...eventIds],
       status: "active",
       updated_at: new Date().toISOString(),
     },

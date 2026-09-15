@@ -3,6 +3,12 @@ import type { EntityType, WebhookSource } from "@/lib/db/types";
 import { getHubspotAccountByTenant } from "@/lib/hubspot/tokens";
 import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
 import {
+  extractMindbodyWebhookClientId,
+  isAllowlistedMindbodyClient,
+  isMindbodySiteLockedDown,
+  lockdownSkipMessage,
+} from "@/lib/mindbody/lockdown";
+import {
   syncContactHubspotToMindbody,
   syncContactMindbodyToHubspot,
 } from "@/lib/sync/contacts";
@@ -57,6 +63,30 @@ export async function processWebhookDelivery(
   const settings = await getSyncSettings(tenantId);
   const hubspotAccount = await getHubspotAccountByTenant(tenantId);
   const mindbodyAccount = await getMindbodyAccountByTenant(tenantId);
+
+  if (
+    mindbodyAccount &&
+    isMindbodySiteLockedDown(mindbodyAccount.site_id)
+  ) {
+    const event = (payload ?? {}) as Record<string, unknown>;
+    const clientId = extractMindbodyWebhookClientId(event);
+    const allowlisted =
+      source === "mindbody" &&
+      String(event.eventId ?? "") === "client.updated" &&
+      isAllowlistedMindbodyClient(mindbodyAccount.site_id, clientId);
+
+    if (!allowlisted) {
+      await getSupabase()
+        .from("webhook_deliveries")
+        .update({
+          status: "skipped",
+          error_message: lockdownSkipMessage(mindbodyAccount.site_id),
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", deliveryId);
+      return;
+    }
+  }
 
   if (!hubspotAccount) {
     throw new Error("HubSpot account not connected");

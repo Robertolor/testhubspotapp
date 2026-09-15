@@ -124,10 +124,11 @@ export default async function BillingPage({
           </div>
         ) : (
           <p className="text-sm text-slate-700">
-            You do not have a trial or subscription yet. A card is required.
-            You will not be charged today. After 14 days Stripe charges the
-            card unless you cancel. Uninstalling from HubSpot turns off sync;
-            reinstall before the period ends to keep this plan.
+            You do not have a trial or subscription yet. Start a 14-day trial,
+            then $150/month per HubSpot portal. A card is required. You will
+            not be charged today. After 14 days Stripe charges the card unless
+            you cancel. Uninstalling from HubSpot turns off sync; reinstall
+            before the period ends to keep this plan.
           </p>
         )}
 

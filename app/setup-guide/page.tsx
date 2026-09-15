@@ -4,9 +4,9 @@ import { HUBSPOT_SCOPES } from "@/lib/hubspot/config";
 import { getSupportEmail } from "@/lib/support";
 
 export const metadata: Metadata = {
-  title: "Setup Guide · Mindbody ↔ HubSpot Sync",
+  title: "Setup guide | Mindbody Sync",
   description:
-    "Install and configure Mindbody ↔ HubSpot Sync from the HubSpot Marketplace",
+    "Install and configure Mindbody Sync from the HubSpot Marketplace",
 };
 
 const scopeList = HUBSPOT_SCOPES.split(" ").filter((s) => s !== "oauth");
@@ -24,10 +24,10 @@ export default function SetupGuidePage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             Setup guide
           </h1>
-          <p className="text-sm text-slate-500">Last updated: September 2, 2026</p>
+          <p className="text-sm text-slate-500">Last updated: September 15, 2026</p>
           <p className="text-slate-600">
             This guide explains how to install, configure, use, disconnect, and
-            uninstall <strong>Mindbody ↔ HubSpot Sync</strong> after installing
+            uninstall <strong>Mindbody Sync</strong> after installing
             it from the HubSpot Marketplace.
           </p>
         </header>
@@ -135,7 +135,9 @@ export default function SetupGuidePage() {
               staff login allowed to use the API
             </li>
             <li>
-              Your Mindbody credentials ready before opening Settings
+              A payment method to start a 14-day trial. After the trial, Stripe
+              charges $150 per month per HubSpot portal unless you cancel on
+              Billing
             </li>
           </ul>
           <p>
@@ -398,7 +400,7 @@ export default function SetupGuidePage() {
               <strong>Integrations</strong> → <strong>Connected apps</strong>.
             </li>
             <li>
-              Find <strong>Mindbody ↔ HubSpot Sync</strong> and choose{" "}
+              Find <strong>Mindbody Sync</strong> and choose{" "}
               <strong>Uninstall</strong>.
             </li>
           </ol>

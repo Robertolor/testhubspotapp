@@ -2,6 +2,7 @@ import {
   buildCheckoutSessionCreateParams,
   shouldIncludeCheckoutTrial,
 } from "./checkout";
+import { BILLING_OFFER } from "./offer";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -30,7 +31,16 @@ const withTrial = buildCheckoutSessionCreateParams({
 
 assert(withTrial.mode === "subscription", "mode is subscription");
 assert(withTrial.payment_method_collection === "always", "card required");
-assert(withTrial.subscription_data?.trial_period_days === 14, "trial days set");
+assert(
+  !("payment_method_data" in withTrial),
+  "Checkout must not collect card numbers on our server"
+);
+assert(
+  withTrial.subscription_data?.trial_period_days === BILLING_OFFER.trialDays,
+  "trial days set"
+);
+assert(BILLING_OFFER.monthlyAmountUsd === 150, "published monthly price is $150");
+assert(BILLING_OFFER.trialDays === 14, "published trial is 14 days");
 assert(withTrial.client_reference_id === "tenant-1", "tenant on session");
 assert(
   withTrial.subscription_data?.metadata?.tenant_id === "tenant-1",

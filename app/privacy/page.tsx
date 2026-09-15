@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { getSupportEmail } from "@/lib/support";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy · Mindbody ↔ HubSpot Sync",
+  title: "Privacy Policy | Mindbody Sync",
   description:
-    "Privacy policy for the Mindbody ↔ HubSpot Sync HubSpot marketplace app",
+    "Privacy policy for the Mindbody Sync HubSpot marketplace app",
 };
 
 export default function PrivacyPage() {
@@ -21,13 +21,13 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             Privacy Policy
           </h1>
-          <p className="text-sm text-slate-500">Last updated: July 21, 2026</p>
+          <p className="text-sm text-slate-500">Last updated: September 15, 2026</p>
         </header>
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-slate-900">Overview</h2>
           <p>
-            Mindbody ↔ HubSpot Sync (&quot;the App&quot;) is a HubSpot marketplace
+            Mindbody Sync (&quot;the App&quot;) is a HubSpot marketplace
             application that helps businesses synchronize contact and deal data
             between Mindbody and HubSpot. This policy describes what information
             we process when you install and use the App.
@@ -45,13 +45,18 @@ export default function PrivacyPage() {
               line items), including mapped custom properties.
             </li>
             <li>
-              <strong>Mindbody account data:</strong> site ID and credentials you
-              provide, plus client, sale, contract, appointment, and visit data
-              needed for sync.
+              <strong>Mindbody account data:</strong> site ID, site API key, and
+              staff username/password you provide, plus client, sale, contract,
+              appointment, and visit data needed for sync.
             </li>
             <li>
               <strong>Operational logs:</strong> sync run status, errors, and
               webhook delivery metadata used to operate and troubleshoot the App.
+            </li>
+            <li>
+              <strong>Billing data:</strong> Stripe customer and subscription
+              identifiers, billing email, and subscription status. Card numbers
+              stay with Stripe.
             </li>
             <li>
               <strong>Session data:</strong> a signed session cookie so you can
@@ -95,7 +100,8 @@ export default function PrivacyPage() {
           </h2>
           <p>
             The App exchanges data with HubSpot and Mindbody under your
-            authorization. Hosting and database providers process data on our
+            authorization. Payment is processed by Stripe; we do not store full
+            card numbers. Hosting and database providers process data on our
             behalf to run the App. Their use of data is governed by their own
             terms and privacy policies, in addition to this policy.
           </p>

@@ -1,82 +1,122 @@
-# HubSpot Marketplace listing pack (1.0)
+# HubSpot Marketplace listing pack
 
-Public app URL: `https://testhubspotapp.vercel.app`  
-Privacy policy URL: `https://testhubspotapp.vercel.app/privacy`
+Paste these fields into HubSpot. This is what a customer reads. Do not submit the listing until Stripe is in live mode.
 
-## Support email
+Public app: `https://testhubspotapp.vercel.app`  
+Privacy: `https://testhubspotapp.vercel.app/privacy`  
+Terms: `https://testhubspotapp.vercel.app/terms`  
+Setup guide: `https://testhubspotapp.vercel.app/setup-guide`  
+Billing: `https://testhubspotapp.vercel.app/billing`  
+Support: `integrations@methoddata.com`
 
-Production / listing address:
+## App name
+
+```text
+Mindbody Sync
+```
+
+## Tagline
+
+```text
+Keep Mindbody clients and sales in sync with HubSpot contacts and deals.
+```
+
+## Short description
+
+HubSpot often limits this to 80 characters.
+
+```text
+Sync Mindbody clients and sales with HubSpot contacts and deals.
+```
+
+## Full description
+
+```text
+Mindbody Sync connects your Mindbody site to HubSpot so studio and wellness teams can keep CRM data current without spreadsheet exports.
+
+Install from HubSpot, connect your Mindbody site, then start a 14 day trial on Billing. A card is required. You are not charged on day one. After the trial the plan is $150 per month per HubSpot portal.
+
+With the app you can:
+
+• Sync Mindbody clients with HubSpot contacts
+• Sync Mindbody sales, contracts, appointments, and visits as HubSpot deals
+• Add sale line items onto HubSpot deals when Mindbody sends them
+• Map fields and deal pipeline stages for each HubSpot portal
+• Run Test Sync to check mappings before you rely on live data
+• Review each sync run and any errors in Reports
+
+Each HubSpot portal connects to one Mindbody site. After the trial, Stripe charges $150 per month to the saved card unless you cancel. Cancel in the app and you keep access until the end of the current trial or paid period. Cards are entered on Stripe Checkout, not in this app.
+
+Need help? Email integrations@methoddata.com
+```
+
+## Pricing (listing field)
+
+HubSpot shows this for display only. Billing happens in the app.
+
+```text
+Paid. $150 per month per HubSpot portal, billed in the app through Stripe.
+
+A card is required to start a 14 day trial. You are not charged today. After 14 days Stripe charges $150/month to the saved card unless you cancel. Card details are collected by Stripe Checkout, not by this app.
+
+Cancel in the app and you keep access until the end of the current trial or paid period. Uninstall from HubSpot and sync stops. Stripe keeps the current period and does not charge again after that period ends. Reinstall the same portal before that date to keep the same plan.
+
+Start billing from the Billing page after you install.
+```
+
+## Support
 
 ```text
 integrations@methoddata.com
 ```
 
-Set in Vercel (Production + Preview):
+## Documentation URL
 
 ```text
-NEXT_PUBLIC_SUPPORT_EMAIL=integrations@methoddata.com
+https://testhubspotapp.vercel.app/setup-guide
 ```
 
-Then redeploy. The privacy page reads this value.
+## Privacy policy URL
 
-## Listing copy (draft)
+```text
+https://testhubspotapp.vercel.app/privacy
+```
 
-**App name:** Mindbody ↔ HubSpot Sync
+## Categories
 
-**Tagline:** Sync Mindbody clients, sales, and contracts into HubSpot contacts and deals.
+CRM. If HubSpot offers Fitness and Wellness or Operations, add those too.
 
-**Short description (≤80 chars):**  
-Sync Mindbody contacts and deals with HubSpot CRM.
+## Shared data (HubSpot listing table)
 
-**Full description:**
+Engineering freeze for Ops. Do not advertise “full two-way sync.”
 
-Mindbody ↔ HubSpot Sync connects your Mindbody site to HubSpot so studio and wellness teams can keep CRM data aligned without spreadsheet exports.
+The app requests HubSpot **read and write** on contacts, deals, and line items because 1.0 **writes into HubSpot**. HubSpot’s listing UI may label that as “to and from HubSpot.” Use this wording anyway:
 
-After you install with HubSpot OAuth and connect your Mindbody site, you can:
+| App object | HubSpot object | 1.0 supported direction | Notes for the listing |
+|---|---|---|---|
+| Mindbody client | Contact | Mindbody → HubSpot | Validated (Test Sync). HubSpot read is used to match/update existing contacts. Settings still offer HubSpot → Mindbody; that path is **not** the 1.0 listing promise. |
+| Mindbody sale / contract / appointment / visit | Deal | Mindbody → HubSpot | Validated (Test Sync). HubSpot → Mindbody deals are **not implemented**. |
+| Mindbody sale line items | Line item | Mindbody → HubSpot | When Mindbody sends items. |
 
-- Sync contacts (Mindbody clients ↔ HubSpot contacts)
-- Sync deals from Mindbody sales, contracts, appointments, and visits
-- Sync sale line items onto HubSpot deals when available
-- Map fields and deal pipeline stages per portal
-- Review sync runs and errors in Reports
-- Use Test Sync to validate mappings before relying on live traffic
+If HubSpot forces a bi-directional Shared data row because of write scopes, keep the description above. Do not claim HubSpot → Mindbody for deals.
 
-Ongoing updates are driven by webhooks when Mindbody Push delivery is available for your site. Sandbox sites may not emit webhooks reliably; use Test Sync for validation.
+## Screenshots (you capture these)
 
-**Categories:** CRM, Marketing, Operations / Fitness & Wellness (as available)
+Use a clean portal with demo data only. PNG, about 1280px wide or larger. No real customer names or emails.
 
-## Pricing model (document for HubSpot)
+1. Home with Install with HubSpot (`https://testhubspotapp.vercel.app`)
+2. Setup after install
+3. Settings with Mindbody connected and sync options visible
+4. Field mappings
+5. Reports list with finished runs
+6. One completed run with successful events
 
-| Tier | Who | Notes |
-|---|---|---|
-| Free / beta (1.0) | Early installs | Single portal + Mindbody site; fair-use sync via Test Sync / webhooks |
-| Paid (post-1.0) | TBD | Seat or site-based pricing after queue-backed backfill and commercial Mindbody activation |
+App icon: 800 by 800 if HubSpot does not already have one.
 
-Until paid plans launch, list the app as **free** (or “free during beta”) in the HubSpot listing and state that pricing may change with advance notice.
+## Before you submit
 
-## Screenshots to capture (you take these)
-
-Use a clean tenant with fake/demo data only.
-
-1. **Home / install** — `https://testhubspotapp.vercel.app` (Install with HubSpot)
-2. **Setup** — `/setup` after install
-3. **Settings** — Mindbody connected + sync toggles visible
-4. **Field mappings** — `/settings/mappings` (optional but strong)
-5. **Reports list** — `/reports` with completed/partial runs
-6. **Run detail** — one completed contact or deal run with success events
-
-Export PNG, 1280px+ wide if possible. No real customer PII.
-
-## HubSpot developer checklist (manual)
-
-- [ ] Distribution → Acceptable Use Policy signed
-- [ ] Redirect URL: `https://testhubspotapp.vercel.app/api/oauth/hubspot/callback`
-- [ ] Scopes match `lib/hubspot/config.ts` (`HUBSPOT_SCOPES`)
-- [ ] Listing fields: privacy URL, support email, description, screenshots, pricing
-- [ ] `HUBSPOT_APP_ID` set in Vercel
-
-## Explicitly deferred (not 1.0 blockers)
-
-- Inngest / durable queue for 1000s of records → **1.0.1+**
-- Commercial Mindbody site activation (no customer API keys) → **1.0.1**
-- Reliable Mindbody sandbox UI webhooks → validate on live activated site
+1. Sign Acceptable Use Policy on the HubSpot Distribution tab.
+2. Confirm the OAuth redirect is `https://testhubspotapp.vercel.app/api/oauth/hubspot/callback`.
+3. Confirm `HUBSPOT_APP_ID` and `NEXT_PUBLIC_SUPPORT_EMAIL=integrations@methoddata.com` on Vercel Production.
+4. Switch Stripe to live keys before HubSpot reviewers install. Test mode Checkout is not ready for Marketplace review.
+5. HubSpot may also ask for several real customer installs. That can wait until you are ready for live billing.

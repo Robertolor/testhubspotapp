@@ -3,6 +3,7 @@ import { getStripe } from "./stripe";
 import { getBillingSubscriptionRow } from "./subscription";
 import { formatStripeAmount, unixToIso } from "./format";
 
+/** Stripe-hosted card metadata only. Never PAN, CVC, or full number. */
 export type BillingCard = {
   brand: string;
   last4: string;

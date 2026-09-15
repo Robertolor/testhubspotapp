@@ -3,6 +3,10 @@ import { runInBackground } from "@/lib/background";
 import { decryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
 import { getMindbodyAccountsBySite } from "@/lib/mindbody/client";
+import {
+  extractMindbodyWebhookClientId,
+  shouldCaptureMindbodyWebhook,
+} from "@/lib/mindbody/lockdown";
 import { verifyMindbodyWebhook } from "@/lib/mindbody/webhook-verify";
 import { dispatchProcessWebhook } from "@/lib/queue/dispatch";
 
@@ -114,6 +118,15 @@ export async function POST(request: NextRequest) {
     if (!signatureKey) continue;
     if (!verifyMindbodyWebhook(rawBody, signature, signatureKey)) continue;
     verified += 1;
+
+    if (!shouldCaptureMindbodyWebhook(siteId, payload)) {
+      console.info("[mindbody-webhook] ignored: not allowlisted", {
+        siteId,
+        eventId,
+        clientId: extractMindbodyWebhookClientId(payload),
+      });
+      continue;
+    }
 
     const result = await enqueueDelivery({
       tenantId,

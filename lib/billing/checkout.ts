@@ -28,6 +28,7 @@ export function buildCheckoutSessionCreateParams(input: {
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     allow_promotion_codes: true,
+    // Card is entered on Stripe Checkout, not in this app.
     payment_method_collection: "always",
     line_items: [{ price: input.priceId, quantity: 1 }],
     metadata,

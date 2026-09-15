@@ -26,7 +26,8 @@ export default async function HomePage({
         <p className="mt-4 text-lg text-brand-muted">
           Sync contacts and deals between Mindbody and HubSpot. Install via
           OAuth, add your Mindbody API credentials, and configure sync direction
-          per client.
+          per client. Billing is $150/month per HubSpot portal after a 14-day
+          trial. A card is required; you are not charged on day one.
         </p>
 
         {params.error === "uninstalled" ? (

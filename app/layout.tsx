@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mindbody ↔ HubSpot Sync",
+  title: "Mindbody Sync",
   description:
     "HubSpot marketplace app to sync contacts and deals with Mindbody",
 };

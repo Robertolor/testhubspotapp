@@ -11,6 +11,7 @@ import {
   storeMindbodyUserToken,
   testMindbodyStaffConnection,
 } from "@/lib/mindbody/tokens";
+import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
 
@@ -287,7 +288,8 @@ export async function PUT(
         siteId,
         apiKey,
         staffUsername,
-        staffPassword
+        staffPassword,
+        { probeClients: !isMindbodySiteLockedDown(siteId) }
       );
       if (!staffTest.ok) {
         return NextResponse.json({ error: staffTest.message }, { status: 400 });

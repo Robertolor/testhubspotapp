@@ -1,10 +1,21 @@
+import {
+  lineItemFieldAvailability,
+  lineItemWebhookPath,
+  type MindbodyFieldAvailability,
+} from "@/lib/mindbody/field-availability";
+
 export interface MindbodyLineItemFieldCatalogItem {
   key: string;
   label: string;
   type: string;
+  availability: MindbodyFieldAvailability;
+  webhookPath?: string;
 }
 
-const LINE_ITEM_FIELDS: MindbodyLineItemFieldCatalogItem[] = [
+const LINE_ITEM_FIELDS: Omit<
+  MindbodyLineItemFieldCatalogItem,
+  "availability" | "webhookPath"
+>[] = [
   { key: "line_item_key", label: "Line item key", type: "string" },
   { key: "mindbody_sale_id", label: "Sale ID", type: "string" },
   { key: "sale_detail_id", label: "Sale detail ID", type: "string" },
@@ -20,8 +31,15 @@ const LINE_ITEM_FIELDS: MindbodyLineItemFieldCatalogItem[] = [
   { key: "category_id", label: "Category ID", type: "string" },
   { key: "subcategory_id", label: "Subcategory ID", type: "string" },
   { key: "returned", label: "Returned", type: "boolean" },
+  { key: "item_type", label: "Item type", type: "string" },
+  { key: "amount_discounted", label: "Amount discounted", type: "number" },
+  { key: "payment_reference_id", label: "Payment reference ID", type: "string" },
 ];
 
 export function listMindbodyLineItemFields(): MindbodyLineItemFieldCatalogItem[] {
-  return [...LINE_ITEM_FIELDS];
+  return LINE_ITEM_FIELDS.map((field) => ({
+    ...field,
+    availability: lineItemFieldAvailability(field.key),
+    webhookPath: lineItemWebhookPath(field.key),
+  }));
 }

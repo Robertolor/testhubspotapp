@@ -99,7 +99,8 @@ export async function testMindbodyStaffConnection(
   siteId: number,
   apiKey: string,
   username: string,
-  password: string
+  password: string,
+  options?: { probeClients?: boolean }
 ): Promise<{ ok: boolean; message: string }> {
   try {
     const token = await issueMindbodyUserToken(
@@ -108,6 +109,9 @@ export async function testMindbodyStaffConnection(
       username,
       password
     );
+    if (options?.probeClients === false) {
+      return { ok: true, message: "Staff authentication successful" };
+    }
     const res = await fetch(
       `${MINDBODY_PUBLIC_API}/client/clients?Limit=1&Offset=0`,
       {

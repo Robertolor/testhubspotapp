@@ -1,4 +1,6 @@
-const DEFAULT_TRIAL_DAYS = 14;
+import { BILLING_OFFER } from "./offer";
+
+const DEFAULT_TRIAL_DAYS = BILLING_OFFER.trialDays;
 
 /** When false (default), every tenant is entitled. Set to "true" to require a Stripe trial/subscription. */
 export function isBillingEnforcementEnabled(): boolean {

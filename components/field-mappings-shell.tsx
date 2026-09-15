@@ -47,6 +47,8 @@ interface MindbodyCatalogField {
   type: string;
   groupName: string;
   isCustom: boolean;
+  availability?: "webhook" | "public_api";
+  webhookPath?: string | null;
 }
 
 function toHubspotItems(properties: HubspotCatalogProperty[]): CatalogListItem[] {
@@ -72,8 +74,17 @@ function toMindbodyItems(fields: MindbodyCatalogField[]): CatalogListItem[] {
     label: field.label,
     name: field.key,
     type: field.type,
-    detail: field.groupName,
-    badge: field.isCustom ? "custom" : field.groupName,
+    detail: field.webhookPath
+      ? `${field.groupName} · ${field.webhookPath}`
+      : field.groupName,
+    badge:
+      field.availability === "webhook"
+        ? "webhook"
+        : field.availability === "public_api"
+          ? "api"
+          : field.isCustom
+            ? "custom"
+            : field.groupName,
   }));
 }
 
@@ -358,7 +369,12 @@ export function FieldMappingsShell({ tenantId }: { tenantId: string }) {
       return mindbodyCatalog.map((field) => ({
         value: field.key,
         label: field.label,
-        detail: field.type,
+        detail:
+          field.availability === "webhook"
+            ? `${field.type} · webhook${field.webhookPath ? ` · ${field.webhookPath}` : ""}`
+            : field.availability === "public_api"
+              ? `${field.type} · needs API`
+              : field.type,
         disabled: used.has(field.key) && field.key !== current?.mindbodyField,
       }));
     },
@@ -470,10 +486,10 @@ export function FieldMappingsShell({ tenantId }: { tenantId: string }) {
 
   const mindbodyCatalogDescription =
     resolvedEntity === "contact"
-      ? "Client fields from your Mindbody site"
+      ? "Client fields from your Mindbody site. WEBHOOK is on the Push payload; API needs a Public API GET."
       : resolvedEntity === "line_item"
-        ? "Fields from Mindbody purchase line items"
-        : `Fields from Mindbody ${dealSourceLabel(resolvedDealSource)}`;
+        ? "Fields from Mindbody purchase line items. WEBHOOK is on clientSale.created items[]; API needs GetClientPurchases."
+        : `Fields from Mindbody ${dealSourceLabel(resolvedDealSource)}. WEBHOOK is on the Push payload; API needs a Public API GET.`;
 
   const hubspotCatalogDescription =
     resolvedEntity === "contact"

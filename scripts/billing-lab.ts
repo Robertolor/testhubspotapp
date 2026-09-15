@@ -7,6 +7,12 @@
  *
  * --run mutates portal 46455144 only, then runs isolated test-clock proofs.
  * Never touches portal 244359900.
+ *
+ * This file is NOT the product payment path. Customers never send a card
+ * number to this app. Checkout and the Customer Portal collect cards on
+ * Stripe-hosted pages. This lab only attaches Stripe TEST tokens
+ * (`tok_visa`, `tok_chargeCustomerFail`) so we can prove trial → charge
+ * and dunning without opening Checkout.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -104,6 +110,7 @@ async function listPortals(): Promise<
 
 async function attachVisa(customerId: string): Promise<string> {
   const stripe = getStripe();
+  // Stripe test token only — never a PAN. Product billing uses Checkout.
   const method = await stripe.paymentMethods.create({
     type: "card",
     card: { token: "tok_visa" },
