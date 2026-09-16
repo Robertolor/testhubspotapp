@@ -23,7 +23,7 @@ supabase db push
 
 ### 2. Environment
 
-Copy `.env.example` to `.env.local` and fill in values:
+Copy `.env.example` to `.env.local` and fill in values. For a **new company Vercel** project, use the name list in [docs/COMPANY_CUTOVER.md](docs/COMPANY_CUTOVER.md) — personal `testhubspotapp.vercel.app` is a sandbox only.
 
 - HubSpot developer app (OAuth + `HUBSPOT_APP_ID` for webhooks)
 - Mindbody developer API key
@@ -31,6 +31,7 @@ Copy `.env.example` to `.env.local` and fill in values:
 - `TOKEN_ENCRYPTION_KEY` and `SESSION_SECRET` (32+ char random strings)
 - Billing (optional until paid listing): leave `BILLING_ENFORCEMENT` unset/false on production until we turn gating on. `BILLING_TRIAL_DAYS=14`
 - Stripe **test** mode only unless asked: `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY` for the $150/month Price. Webhook URL: `/api/webhooks/stripe` (or `/webhooks/stripe`). Customers enter cards on Stripe Checkout / Customer Portal — this app never sees the full card number. `scripts/billing-lab.ts` is a local test-token shortcut, not the product path.
+- Queue: `SQS_QUEUE_URL`, `AWS_REGION`, and IAM `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` for user `hubspot-sync-sbx-app-sender` (SendMessage only). Local can use `AWS_PROFILE=hubspot-sync-sbx` instead of keys.
 
 ### 3. Run locally
 

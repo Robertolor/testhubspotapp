@@ -17,6 +17,7 @@
     "validate:oauth": "npx --yes tsx lib/hubspot/oauth.self-check.ts",
     "validate:billing": "npx --yes tsx lib/billing/entitlement.self-check.ts && npx --yes tsx lib/billing/checkout.self-check.ts && npx --yes tsx lib/billing/uninstall.self-check.ts",
     "validate:availability": "npx --yes tsx lib/mindbody/field-availability.self-check.ts",
+    "validate:lockdown": "npx --yes tsx lib/mindbody/lockdown.self-check.ts",
     "validate:all": "npx --yes tsx scripts/run-validate-all.ts",
     "verify:infra": "npx --yes tsx scripts/verify-infra.ts --mode static",
     "verify:infra:all": "npx --yes tsx scripts/verify-infra.ts --mode all",

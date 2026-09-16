@@ -12,14 +12,11 @@ import { encryptSecret } from "../lib/crypto/secrets";
 import { getSupabase } from "../lib/db/client";
 import { MINDBODY_PUBLIC_API } from "../lib/mindbody/config";
 import {
-  GRITCITY_HUBSPOT_TENANT_ID,
-  GRITCITY_SITE_ID,
-  ROBDEV_TEST_CLIENT_ID,
+  isMindbodySiteLockedDown,
+  parseLockdownClientIds,
 } from "../lib/mindbody/lockdown";
 import { ensureMindbodyWebhookSubscription } from "../lib/mindbody/webhooks-subscribe";
 import { seedDefaultFieldMappings } from "../lib/sync/field-mappings";
-
-const PRODUCTION_APP_URL = "https://testhubspotapp.vercel.app";
 
 function loadEnvLocal(): void {
   const path = resolve(process.cwd(), ".env.local");
@@ -47,7 +44,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-async function fireRobdevUpdated(): Promise<void> {
+async function fireAllowlistedUpdated(siteId: number, clientId: string): Promise<void> {
   const apiKey = requireEnv("MINDBODY_LIVE_API_KEY");
   const username = requireEnv("MINDBODY_LIVE_STAFF_USERNAME");
   const password = requireEnv("MINDBODY_LIVE_STAFF_PASSWORD");
@@ -56,7 +53,7 @@ async function fireRobdevUpdated(): Promise<void> {
     method: "POST",
     headers: {
       "Api-Key": apiKey,
-      SiteId: String(GRITCITY_SITE_ID),
+      SiteId: String(siteId),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ Username: username, Password: password }),
@@ -68,11 +65,11 @@ async function fireRobdevUpdated(): Promise<void> {
   const token = ((await tokenRes.json()) as { AccessToken: string }).AccessToken;
 
   const getUrl = new URL(`${MINDBODY_PUBLIC_API}/client/clients`);
-  getUrl.searchParams.set("ClientIds", ROBDEV_TEST_CLIENT_ID);
+  getUrl.searchParams.set("ClientIds", clientId);
   const getRes = await fetch(getUrl.toString(), {
     headers: {
       "Api-Key": apiKey,
-      SiteId: String(GRITCITY_SITE_ID),
+      SiteId: String(siteId),
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
@@ -94,7 +91,7 @@ async function fireRobdevUpdated(): Promise<void> {
     }
   ).Clients?.[0];
   if (!existing?.Id) {
-    throw new Error(`Client ${ROBDEV_TEST_CLIENT_ID} not found`);
+    throw new Error(`Client ${clientId} not found`);
   }
 
   const nextPhone = existing.MobilePhone === "5550100777" ? "5550100888" : "5550100777";
@@ -102,7 +99,7 @@ async function fireRobdevUpdated(): Promise<void> {
     method: "POST",
     headers: {
       "Api-Key": apiKey,
-      SiteId: String(GRITCITY_SITE_ID),
+      SiteId: String(siteId),
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
@@ -130,20 +127,32 @@ async function fireRobdevUpdated(): Promise<void> {
 
 async function main(): Promise<void> {
   loadEnvLocal();
-  process.env.NEXT_PUBLIC_APP_URL = PRODUCTION_APP_URL;
+  const webhookAppUrl = process.env.MINDBODY_WEBHOOK_APP_URL?.trim();
+  if (webhookAppUrl) {
+    process.env.NEXT_PUBLIC_APP_URL = webhookAppUrl;
+  }
 
   const siteId = Number(requireEnv("MINDBODY_LIVE_SITE_ID"));
-  if (siteId !== GRITCITY_SITE_ID) {
-    throw new Error(`Refusing site ${siteId}, expected ${GRITCITY_SITE_ID}`);
+  if (!Number.isFinite(siteId) || siteId === 0) {
+    throw new Error("MINDBODY_LIVE_SITE_ID must be a non-zero number");
+  }
+  if (!isMindbodySiteLockedDown(siteId)) {
+    throw new Error(
+      `Refusing site ${siteId}: add it to MINDBODY_LOCKDOWN_SITE_IDS first`
+    );
+  }
+  const allowlistedClientId = parseLockdownClientIds()[0];
+  if (!allowlistedClientId) {
+    throw new Error("MINDBODY_LOCKDOWN_CLIENT_IDS is required");
   }
 
   const fire = process.argv.includes("--fire");
   const supabase = getSupabase();
-  const tenantId = GRITCITY_HUBSPOT_TENANT_ID;
+  const tenantId = requireEnv("MINDBODY_LIVE_TENANT_ID");
 
   const upsertRow = {
     tenant_id: tenantId,
-    site_id: GRITCITY_SITE_ID,
+    site_id: siteId,
     api_key_encrypted: encryptSecret(requireEnv("MINDBODY_LIVE_API_KEY")),
     staff_username: requireEnv("MINDBODY_LIVE_STAFF_USERNAME"),
     staff_password_encrypted: encryptSecret(
@@ -190,7 +199,7 @@ async function main(): Promise<void> {
   await seedDefaultFieldMappings(tenantId);
   console.log("Default field mappings seeded if missing");
 
-  await ensureMindbodyWebhookSubscription(tenantId, GRITCITY_SITE_ID);
+  await ensureMindbodyWebhookSubscription(tenantId, siteId);
 
   const { data: sub } = await supabase
     .from("mindbody_webhook_subscriptions")
@@ -204,7 +213,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  await fireRobdevUpdated();
+  await fireAllowlistedUpdated(siteId, allowlistedClientId);
   console.log("Wait up to 2 minutes, then check webhook_deliveries for this tenant.");
 }
 

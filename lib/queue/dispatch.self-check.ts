@@ -14,7 +14,7 @@ try {
   assert(!getQueueConfig().enabled, "queue must be disabled when SQS_QUEUE_URL unset");
 
   process.env.SQS_QUEUE_URL =
-    "https://sqs.us-east-1.amazonaws.com/058264259194/hubspot-sync-sbx-jobs";
+    "https://sqs.us-east-1.amazonaws.com/123456789012/example-jobs";
   process.env.AWS_REGION = "us-east-1";
   const enabled = getQueueConfig();
   assert(enabled.enabled, "queue must enable when SQS_QUEUE_URL is set");

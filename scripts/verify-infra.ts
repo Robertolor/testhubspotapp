@@ -142,11 +142,11 @@ function runStaticChecks(): void {
   }
   ok("Worker drops unknown tenants and skips suspended/unentitled");
 
-  const middleware = readRepoFile("middleware.ts");
-  if (!middleware.includes('"/api/webhooks"')) {
-    fail("middleware must allow public webhook paths");
+  const proxy = readRepoFile("proxy.ts");
+  if (!proxy.includes('"/api/webhooks"')) {
+    fail("proxy must allow public webhook paths");
   }
-  ok("Middleware exposes public OAuth and webhook routes");
+  ok("Proxy exposes public OAuth and webhook routes");
 
   const oauthTs = readRepoFile("lib/hubspot/oauth.ts");
   if (oauthTs.includes("oauth/v1/")) {
@@ -298,8 +298,13 @@ function runEnvChecks(): void {
 
   if (env.SQS_QUEUE_URL?.trim()) {
     ok("SQS_QUEUE_URL is set (queue mode enabled locally)");
+    if (!env.AWS_REGION?.trim() && !env.AWS_DEFAULT_REGION?.trim()) {
+      fail("AWS_REGION is required when SQS_QUEUE_URL is set");
+    } else {
+      ok("AWS_REGION");
+    }
   } else {
-    ok("SQS_QUEUE_URL unset (inline dispatch — expected for Vercel prod pre-cutover)");
+    warn("SQS_QUEUE_URL unset (inline dispatch — set it for 1.0 queue mode)");
   }
 }
 

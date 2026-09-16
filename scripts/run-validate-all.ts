@@ -10,6 +10,7 @@ const npmScriptChecks = [
   "validate:oauth",
   "validate:billing",
   "validate:availability",
+  "validate:lockdown",
 ] as const;
 
 function runNpmScript(script: string): void {

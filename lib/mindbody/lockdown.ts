@@ -1,29 +1,38 @@
 /**
- * Live-site capture mode. Gritcity (5721493) is always locked: client.updated
- * only, Robdev Test only. Extra site IDs can be added via MINDBODY_LOCKDOWN_SITE_IDS.
+ * Optional capture-mode lockdown. Site IDs and allowlisted client IDs come
+ * from env only — never from tenant or studio constants in source.
+ *
+ * MINDBODY_LOCKDOWN_SITE_IDS=comma-separated site ids
+ * MINDBODY_LOCKDOWN_CLIENT_IDS=comma-separated client ids
  */
 import { MINDBODY_WEBHOOK_EVENTS } from "@/lib/mindbody/config";
 
-export const GRITCITY_SITE_ID = 5721493;
-export const ROBDEV_TEST_CLIENT_ID = "100006512";
-export const GRITCITY_HUBSPOT_TENANT_ID =
-  "4a4c580e-606a-4d25-8478-b7e3d70ecd21";
-export const GRITCITY_HUBSPOT_PORTAL_ID = 244359900;
-
 export const LOCKDOWN_WEBHOOK_EVENTS = ["client.updated"] as const;
+
+function parseCsv(raw: string | undefined): string[] {
+  if (!raw?.trim()) return [];
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
 
 export function parseLockdownSiteIds(
   raw = process.env.MINDBODY_LOCKDOWN_SITE_IDS
 ): number[] {
-  if (!raw?.trim()) return [];
-  return raw
-    .split(",")
-    .map((part) => Number(part.trim()))
+  return parseCsv(raw)
+    .map((part) => Number(part))
     .filter((id) => Number.isFinite(id) && id !== 0);
 }
 
+export function parseLockdownClientIds(
+  raw = process.env.MINDBODY_LOCKDOWN_CLIENT_IDS
+): string[] {
+  return parseCsv(raw);
+}
+
 export function isMindbodySiteLockedDown(siteId: number): boolean {
-  return siteId === GRITCITY_SITE_ID || parseLockdownSiteIds().includes(siteId);
+  return parseLockdownSiteIds().includes(siteId);
 }
 
 export function webhookEventIdsForSite(siteId: number): readonly string[] {
@@ -48,7 +57,7 @@ export function isAllowlistedMindbodyClient(
   clientId: string
 ): boolean {
   if (!isMindbodySiteLockedDown(siteId)) return true;
-  return clientId === ROBDEV_TEST_CLIENT_ID;
+  return parseLockdownClientIds().includes(clientId);
 }
 
 export function shouldCaptureMindbodyWebhook(
@@ -64,5 +73,8 @@ export function shouldCaptureMindbodyWebhook(
 }
 
 export function lockdownSkipMessage(siteId: number): string {
-  return `Mindbody site ${siteId} is in lockdown. Only client.updated for ${ROBDEV_TEST_CLIENT_ID} is processed.`;
+  const allowlist = parseLockdownClientIds();
+  const clients =
+    allowlist.length > 0 ? allowlist.join(", ") : "no allowlisted clients";
+  return `Mindbody site ${siteId} is in lockdown. Only client.updated for ${clients} is processed.`;
 }

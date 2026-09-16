@@ -54,6 +54,24 @@ Parameters:
     Type: String
     Default: ""
     Description: NEXT_PUBLIC_APP_URL (optional; used if OAuth helpers run)
+  MindbodyDeveloperApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+  MindbodyLockdownSiteIds:
+    Type: String
+    Default: ""
+    Description: Comma-separated Mindbody site IDs in capture-mode lockdown.
+  MindbodyLockdownClientIds:
+    Type: String
+    Default: ""
+    Description: Comma-separated Mindbody client IDs allowed on locked sites.
+  BillingEnforcement:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
 
 Globals:
   Function:
@@ -113,6 +131,10 @@ Resources:
           HUBSPOT_CLIENT_ID: !Ref HubspotClientId
           HUBSPOT_CLIENT_SECRET: !Ref HubspotClientSecret
           NEXT_PUBLIC_APP_URL: !Ref AppUrl
+          MINDBODY_DEVELOPER_API_KEY: !Ref MindbodyDeveloperApiKey
+          MINDBODY_LOCKDOWN_SITE_IDS: !Ref MindbodyLockdownSiteIds
+          MINDBODY_LOCKDOWN_CLIENT_IDS: !Ref MindbodyLockdownClientIds
+          BILLING_ENFORCEMENT: !Ref BillingEnforcement
       Tags:
         Project: mindbody-hubspot-sync
         Environment: !Ref EnvironmentName
@@ -125,6 +147,27 @@ Resources:
         EntryPoints:
           - infra/sam/src/handler.ts
         Tsconfig: tsconfig.json
+
+  AppSenderUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Sub "${ResourcePrefix}-app-sender"
+      Policies:
+        - PolicyName: SendJobs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource: !GetAtt JobQueue.Arn
+      Tags:
+        - Key: Project
+          Value: mindbody-hubspot-sync
+        - Key: Environment
+          Value: !Ref EnvironmentName
 
   DlqDepthAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -145,7 +188,7 @@ Resources:
 
 Outputs:
   JobQueueUrl:
-    Description: Set SQS_QUEUE_URL on Vercel when Chunk 2 wires SendMessage
+    Description: Set SQS_QUEUE_URL on the Next.js app (Vercel + local)
     Value: !Ref JobQueue
   JobQueueArn:
     Value: !GetAtt JobQueue.Arn
@@ -155,3 +198,6 @@ Outputs:
     Value: !GetAtt WorkerFunction.Arn
   WorkerFunctionName:
     Value: !Ref WorkerFunction
+  AppSenderUserName:
+    Description: Create an access key for this user and set AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY on Vercel
+    Value: !Ref AppSenderUser

@@ -25,10 +25,16 @@ $supabaseKey = Get-DotEnvValue $envFile "SUPABASE_SERVICE_ROLE_KEY"
 $tokenKey = Get-DotEnvValue $envFile "TOKEN_ENCRYPTION_KEY"
 $hsId = Get-DotEnvValue $envFile "HUBSPOT_CLIENT_ID"
 $hsSecret = Get-DotEnvValue $envFile "HUBSPOT_CLIENT_SECRET"
-$appUrl = Get-DotEnvValue $envFile "NEXT_PUBLIC_APP_URL"
+$appUrl = Get-DotEnvValue $envFile "MINDBODY_WEBHOOK_APP_URL"
+if (-not $appUrl) { $appUrl = Get-DotEnvValue $envFile "NEXT_PUBLIC_APP_URL" }
+$mbKey = Get-DotEnvValue $envFile "MINDBODY_DEVELOPER_API_KEY"
+$lockdownSites = Get-DotEnvValue $envFile "MINDBODY_LOCKDOWN_SITE_IDS"
+$lockdownClients = Get-DotEnvValue $envFile "MINDBODY_LOCKDOWN_CLIENT_IDS"
+$billingEnforcement = Get-DotEnvValue $envFile "BILLING_ENFORCEMENT"
+if (-not $billingEnforcement) { $billingEnforcement = "false" }
 
-if (-not $supabaseUrl -or -not $supabaseKey -or -not $tokenKey -or -not $hsId -or -not $hsSecret) {
-  throw "Missing one of NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TOKEN_ENCRYPTION_KEY, HUBSPOT_CLIENT_ID, HUBSPOT_CLIENT_SECRET in .env.local"
+if (-not $supabaseUrl -or -not $supabaseKey -or -not $tokenKey -or -not $hsId -or -not $hsSecret -or -not $mbKey) {
+  throw "Missing one of NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TOKEN_ENCRYPTION_KEY, HUBSPOT_CLIENT_ID, HUBSPOT_CLIENT_SECRET, MINDBODY_DEVELOPER_API_KEY in .env.local"
 }
 
 Write-Host "Loaded worker env from .env.local (values not printed)."
@@ -47,7 +53,11 @@ $overrides = @(
   "TokenEncryptionKey=$tokenKey",
   "HubspotClientId=$hsId",
   "HubspotClientSecret=$hsSecret",
-  "AppUrl=$appUrl"
+  "AppUrl=$appUrl",
+  "MindbodyDeveloperApiKey=$mbKey",
+  "MindbodyLockdownSiteIds=$lockdownSites",
+  "MindbodyLockdownClientIds=$lockdownClients",
+  "BillingEnforcement=$billingEnforcement"
 ) -join " "
 
 Write-Host "Deploying stack $StackName to $Region (parameter values hidden)..."
@@ -55,7 +65,7 @@ sam deploy `
   --profile $Profile `
   --region $Region `
   --stack-name $StackName `
-  --capabilities CAPABILITY_IAM `
+  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM `
   --resolve-s3 `
   --no-confirm-changeset `
   --no-fail-on-empty-changeset `

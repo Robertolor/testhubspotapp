@@ -1,5 +1,5 @@
 /**
- * Create HubSpot CRM webhook subscriptions on app 41674594.
+ * Create HubSpot CRM webhook subscriptions for HUBSPOT_APP_ID.
  * Uses an installed portal token. Does not print secrets.
  *
  *   npx tsx scripts/ensure-hubspot-webhooks.ts
@@ -29,7 +29,13 @@ function loadEnvLocal(): void {
 
 async function main(): Promise<void> {
   loadEnvLocal();
-  const portals = [50339335, 244359900, 46455144];
+  const portals = (process.env.HUBSPOT_WEBHOOK_PORTAL_IDS ?? "")
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((id) => Number.isFinite(id) && id !== 0);
+  if (portals.length === 0) {
+    throw new Error("Set HUBSPOT_WEBHOOK_PORTAL_IDS to a comma-separated list of portal ids");
+  }
   let lastError = "No HubSpot account in the database";
 
   for (const portalId of portals) {
