@@ -15,10 +15,15 @@ import {
 import { getContact } from "@/lib/hubspot/crm";
 import {
   applyContactMappings,
+  applyHubspotContactToMindbody,
   getFieldMappings,
-  mindbodyClientFromHubspot,
 } from "@/lib/sync/field-mappings";
-import { allowsSync } from "@/lib/sync/direction";
+import { allowsSync, wasSyncedWithinMs } from "@/lib/sync/direction";
+import {
+  isContactSyncPinned,
+  isPinnedMindbodyClient,
+  pinnedContactSkipMessage,
+} from "@/lib/mindbody/lockdown";
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -35,12 +40,23 @@ export async function syncContactMindbodyToHubspot(
   settings: SyncSettings,
   clientId: string,
   runId: string
-): Promise<{ hubspotId: string; action: "created" | "updated" }> {
+): Promise<{
+  hubspotId: string;
+  action: "created" | "updated" | "skipped";
+  reason?: string;
+}> {
   if (!settings.contacts_enabled) {
     throw new Error("Contact sync is disabled");
   }
   if (!allowsSync(settings.contacts_direction, "mindbody", "hubspot")) {
     throw new Error("Contact sync direction does not allow Mindbody → HubSpot");
+  }
+  if (!isPinnedMindbodyClient(clientId)) {
+    return {
+      hubspotId: "",
+      action: "skipped",
+      reason: pinnedContactSkipMessage(clientId),
+    };
   }
 
   const client = await fetchMindbodyClient(mindbodyAccount, clientId);
@@ -102,7 +118,11 @@ export async function syncContactHubspotToMindbody(
   mindbodyAccount: MindbodyAccount,
   settings: SyncSettings,
   contactId: string
-): Promise<{ mindbodyId: string }> {
+): Promise<{
+  mindbodyId: string;
+  action: "created" | "updated" | "skipped";
+  reason?: string;
+}> {
   if (!settings.contacts_enabled) {
     throw new Error("Contact sync is disabled");
   }
@@ -125,20 +145,33 @@ export async function syncContactHubspotToMindbody(
     .eq("hubspot_id", contactId)
     .maybeSingle();
 
-  if (
-    mapping?.last_source === "mindbody" &&
-    mapping.last_synced_at &&
-    Date.now() - new Date(mapping.last_synced_at).getTime() < 10_000
-  ) {
-    return { mindbodyId: props.mindbody_client_id ?? "" };
+  if (wasSyncedWithinMs(mapping?.last_synced_at as string | null)) {
+    return {
+      mindbodyId: props.mindbody_client_id ?? "",
+      action: "skipped",
+      reason: "Recently synced; skipped echo",
+    };
   }
 
-  const mbClient = mindbodyClientFromHubspot(mappings, props);
+  const mbClient = applyHubspotContactToMindbody(mappings, props);
   if (!mbClient.Email) {
     throw new Error("HubSpot contact has no email");
   }
 
-  const mindbodyId = await addOrUpdateMindbodyClient(mindbodyAccount, mbClient);
+  const existingId = mbClient.Id?.trim() || undefined;
+  if (isContactSyncPinned() && (!existingId || !isPinnedMindbodyClient(existingId))) {
+    return {
+      mindbodyId: existingId ?? "",
+      action: "skipped",
+      reason: pinnedContactSkipMessage(existingId ?? contactId),
+    };
+  }
+
+  const mindbodyId = await addOrUpdateMindbodyClient(mindbodyAccount, {
+    ...mbClient,
+    Id: existingId,
+  });
+  const action: "created" | "updated" = existingId ? "updated" : "created";
 
   await upsertEntityMapping(
     tenantId,
@@ -148,7 +181,13 @@ export async function syncContactHubspotToMindbody(
     "hubspot"
   );
 
-  return { mindbodyId };
+  if (mindbodyId && mindbodyId !== props.mindbody_client_id) {
+    await updateContact(accessToken, contactId, {
+      mindbody_client_id: mindbodyId,
+    });
+  }
+
+  return { mindbodyId, action };
 }
 
 async function upsertEntityMapping(

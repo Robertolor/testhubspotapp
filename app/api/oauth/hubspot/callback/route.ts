@@ -135,7 +135,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    await ensureHubspotWebhookSubscriptions(tokens.access_token, portalId);
+    await ensureHubspotWebhookSubscriptions(
+      tokens.access_token,
+      portalId,
+      tenantId
+    );
   } catch (e) {
     console.warn("HubSpot webhook registration:", e);
   }

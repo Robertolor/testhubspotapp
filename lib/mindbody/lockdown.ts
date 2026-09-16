@@ -4,6 +4,8 @@
  *
  * MINDBODY_LOCKDOWN_SITE_IDS=comma-separated site ids
  * MINDBODY_LOCKDOWN_CLIENT_IDS=comma-separated client ids
+ * MINDBODY_SYNC_ONLY_CLIENT_IDS=comma-separated client ids; when set, contact
+ * sync (both directions) only those ids — no other clients, no HubSpot→Mindbody creates
  */
 import { MINDBODY_WEBHOOK_EVENTS } from "@/lib/mindbody/config";
 
@@ -29,6 +31,27 @@ export function parseLockdownClientIds(
   raw = process.env.MINDBODY_LOCKDOWN_CLIENT_IDS
 ): string[] {
   return parseCsv(raw);
+}
+
+export function parseSyncOnlyClientIds(
+  raw = process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS
+): string[] {
+  return parseCsv(raw);
+}
+
+export function isContactSyncPinned(): boolean {
+  return parseSyncOnlyClientIds().length > 0;
+}
+
+/** When the pin env is empty, every client is allowed. */
+export function isPinnedMindbodyClient(clientId: string): boolean {
+  const allow = parseSyncOnlyClientIds();
+  if (allow.length === 0) return true;
+  return allow.includes(clientId.trim());
+}
+
+export function pinnedContactSkipMessage(clientId: string): string {
+  return `Contact ${clientId} is outside MINDBODY_SYNC_ONLY_CLIENT_IDS`;
 }
 
 export function isMindbodySiteLockedDown(siteId: number): boolean {

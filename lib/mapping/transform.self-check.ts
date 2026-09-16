@@ -1,8 +1,11 @@
 import {
   extractMindbodyValue,
   formatForHubspot,
+  formatForMindbody,
+  mapHubspotFieldsToMindbodyClient,
   mapMindbodyFieldsToHubspot,
 } from "./transform";
+import { isMindbodyContactFieldWritable } from "../mindbody/field-availability";
 
 function assertEqual<T>(label: string, actual: T, expected: T): void {
   if (actual !== expected) {
@@ -139,5 +142,97 @@ assertEqual("mapped firstname", mapped.firstname, "Jane");
 assertEqual("mapped custom field", mapped.custom_notes, "VIP Member");
 assertEqual("mapped nested number", mapped.home_location_id, "2");
 assertEqual("mapped boolean", mapped.is_prospect, "false");
+
+assertEqual(
+  "reverse format boolean",
+  formatForMindbody("true", "boolean", "boolean"),
+  true
+);
+assertEqual(
+  "reverse format number",
+  formatForMindbody("2", "number", "number"),
+  2
+);
+assertEqual(
+  "reverse skip empty",
+  formatForMindbody("   ", "string", "string"),
+  null
+);
+
+const reversed = mapHubspotFieldsToMindbodyClient(
+  [
+    {
+      hubspot_property: "email",
+      mindbody_field: "Email",
+      hubspot_property_type: "string",
+      mindbody_field_type: "string",
+    },
+    {
+      hubspot_property: "firstname",
+      mindbody_field: "FirstName",
+      hubspot_property_type: "string",
+      mindbody_field_type: "string",
+    },
+    {
+      hubspot_property: "lastname",
+      mindbody_field: "LastName",
+      hubspot_property_type: "string",
+      mindbody_field_type: "string",
+    },
+    {
+      hubspot_property: "custom_notes",
+      mindbody_field: "custom:3",
+      hubspot_property_type: "string",
+      mindbody_field_type: "string",
+    },
+    {
+      hubspot_property: "home_location_id",
+      mindbody_field: "HomeLocation.Id",
+      hubspot_property_type: "number",
+      mindbody_field_type: "number",
+    },
+    {
+      hubspot_property: "is_prospect",
+      mindbody_field: "IsProspect",
+      hubspot_property_type: "boolean",
+      mindbody_field_type: "boolean",
+    },
+    {
+      hubspot_property: "account_balance",
+      mindbody_field: "AccountBalance",
+      hubspot_property_type: "number",
+      mindbody_field_type: "number",
+    },
+    {
+      hubspot_property: "mindbody_client_id",
+      mindbody_field: "Id",
+      hubspot_property_type: "string",
+      mindbody_field_type: "string",
+    },
+  ],
+  {
+    email: "jane@example.com",
+    firstname: "Jane",
+    lastname: "Doe",
+    custom_notes: "VIP Member",
+    home_location_id: "2",
+    is_prospect: "false",
+    account_balance: "42.5",
+    mindbody_client_id: "100000001",
+  },
+  isMindbodyContactFieldWritable
+);
+
+assertEqual("reverse email", reversed.Email, "jane@example.com");
+assertEqual("reverse firstname", reversed.FirstName, "Jane");
+assertEqual("reverse custom field", reversed.CustomClientFields?.[0]?.Value, "VIP Member");
+assertEqual(
+  "reverse location",
+  (reversed.HomeLocation as { Id: number } | undefined)?.Id,
+  2
+);
+assertEqual("reverse boolean", reversed.IsProspect, false);
+assertEqual("reverse skips balance", reversed.AccountBalance, undefined);
+assertEqual("reverse id identity", reversed.Id, "100000001");
 
 console.log("mapping transform self-check passed");

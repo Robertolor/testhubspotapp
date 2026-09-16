@@ -1,6 +1,12 @@
-import { getHubspotAccountByTenant } from "@/lib/hubspot/tokens";
+import { getHubspotAccountByTenant, getValidAccessToken } from "@/lib/hubspot/tokens";
+import {
+  searchContactByMindbodyId,
+  searchRecentContacts,
+  searchRecentDeals,
+} from "@/lib/hubspot/crm";
 import {
   fetchClientContracts,
+  fetchMindbodyClient,
   getMindbodyAccountByTenant,
   listMindbodyClientVisits,
   listMindbodyClients,
@@ -8,14 +14,20 @@ import {
   listMindbodyStaffAppointments,
 } from "@/lib/mindbody/client";
 import type { EntityType, SyncSettings } from "@/lib/db/types";
+import type { MindbodyClientRecord } from "@/lib/mindbody/client";
 import { getSupabase } from "@/lib/db/client";
-import { syncContactMindbodyToHubspot } from "@/lib/sync/contacts";
+import {
+  syncContactHubspotToMindbody,
+  syncContactMindbodyToHubspot,
+} from "@/lib/sync/contacts";
 import {
   syncAppointmentToHubspotDeal,
   syncContractToHubspotDeal,
   syncSaleToHubspotDeal,
   syncVisitToHubspotDeal,
 } from "@/lib/sync/deals";
+import { syncDealHubspotToMindbody } from "@/lib/sync/deals-reverse";
+import { allowsSync } from "@/lib/sync/direction";
 import { normalizeAppointmentPayload } from "@/lib/sync/appointments";
 import { normalizeVisitPayload } from "@/lib/sync/visits";
 import { ensureHubspotPropertiesForTenant } from "@/lib/sync/ensure-hubspot-properties";
@@ -25,6 +37,11 @@ import {
   updateSyncRunProgress,
 } from "@/lib/sync/runs";
 import { normalizeSyncSettings } from "@/lib/sync/runtime-rules";
+import {
+  isContactSyncPinned,
+  isPinnedMindbodyClient,
+  parseSyncOnlyClientIds,
+} from "@/lib/mindbody/lockdown";
 import { TestSyncLogger } from "@/lib/sync/test-logger";
 import {
   advanceSyncCutoffIfEnabled,
@@ -47,6 +64,35 @@ type DealTestItem =
   | { kind: "contract"; payload: Record<string, unknown> }
   | { kind: "appointment"; payload: Record<string, unknown> }
   | { kind: "visit"; payload: Record<string, unknown> };
+
+async function listClientsForTestSync(
+  mindbodyAccount: NonNullable<
+    Awaited<ReturnType<typeof getMindbodyAccountByTenant>>
+  >,
+  offset: number,
+  limit: number
+): Promise<MindbodyClientRecord[]> {
+  const pin = parseSyncOnlyClientIds();
+  if (pin.length > 0) {
+    const found: MindbodyClientRecord[] = [];
+    for (const id of pin) {
+      const client = await fetchMindbodyClient(mindbodyAccount, id);
+      if (client) found.push(client);
+    }
+    return found.slice(0, limit);
+  }
+  return listMindbodyClients(mindbodyAccount, offset, limit);
+}
+
+function dealItemClientId(item: DealTestItem): string {
+  return String(
+    item.payload.clientId ??
+      item.payload.clientUniqueId ??
+      item.payload.resolved_contact_client_id ??
+      item.payload.source_client_reference ??
+      ""
+  ).trim();
+}
 
 type TestDealBudget = {
   coreMax: number;
@@ -149,6 +195,7 @@ async function loadTestDealItems(
   for (const sale of sales) {
     const payload = normalizeSalePayload(sale as Record<string, unknown>);
     if (!payload.saleId) continue;
+    if (!isPinnedMindbodyClient(String(payload.clientId))) continue;
     if (
       !recordOnOrAfterCutoff(
         settings.sync_cutoff_date,
@@ -166,7 +213,7 @@ async function loadTestDealItems(
     coreMax: budget.coreMax,
   });
 
-  const clients = await listMindbodyClients(mindbodyAccount, 0, 10);
+  const clients = await listClientsForTestSync(mindbodyAccount, 0, 10);
   log.step("listMindbodyClients.forContracts", { clientCount: clients.length });
 
   for (const client of clients) {
@@ -249,7 +296,7 @@ async function loadTestDealItems(
       clientScanLimit: VISIT_CLIENT_SCAN_LIMIT,
     });
 
-    const visitClients = await listMindbodyClients(
+    const visitClients = await listClientsForTestSync(
       mindbodyAccount,
       0,
       VISIT_CLIENT_SCAN_LIMIT
@@ -311,7 +358,8 @@ async function loadTestDealItems(
     {} as Record<string, number>
   );
   log.step("loadTestDealItems.done", { total: items.length, counts });
-  return items;
+  if (!isContactSyncPinned()) return items;
+  return items.filter((item) => isPinnedMindbodyClient(dealItemClientId(item)));
 }
 
 /**
@@ -373,16 +421,41 @@ export async function runTestSync(
         throw new Error(msg);
       }
 
+      const toHubspot = allowsSync(
+        settings.contacts_direction,
+        "mindbody",
+        "hubspot"
+      );
+      const toMindbody = allowsSync(
+        settings.contacts_direction,
+        "hubspot",
+        "mindbody"
+      );
+      if (!toHubspot && !toMindbody) {
+        const msg = "Contact direction does not allow a test sync";
+        await log.record("contacts_direction.check", "skipped", { message: msg });
+        await finishRun("failed", 0, 1);
+        throw new Error(msg);
+      }
+
+      const eachLimit =
+        toHubspot && toMindbody
+          ? Math.ceil(TEST_SYNC_RECORD_LIMIT / 2)
+          : TEST_SYNC_RECORD_LIMIT;
+
+      if (toHubspot) {
       await log.record("listMindbodyClients", "success", {
-        message: `Fetching up to ${TEST_SYNC_RECORD_LIMIT} clients from Mindbody`,
+        message: isContactSyncPinned()
+          ? `Fetching pinned Mindbody client(s) only`
+          : `Fetching up to ${eachLimit} clients from Mindbody`,
       });
 
       let clients;
       try {
-        clients = await listMindbodyClients(
+        clients = await listClientsForTestSync(
           mindbodyAccount,
           0,
-          TEST_SYNC_RECORD_LIMIT
+          eachLimit
         );
         if (settings.sync_cutoff_date) {
           clients = clients.filter((client) =>
@@ -400,15 +473,12 @@ export async function runTestSync(
 
       await log.record("listMindbodyClients", "success", {
         message: `Fetched ${clients.length} clients`,
-        detail: { returned: clients.length },
+        detail: { returned: clients.length, pinned: isContactSyncPinned() },
       });
 
       for (const client of clients) {
         const clientId = client.Id;
-        log.step("syncContact.start", {
-          clientId,
-          email: client.Email ?? null,
-        });
+        log.step("syncContact.start", { clientId });
 
         try {
           const result = await syncContactMindbodyToHubspot(
@@ -419,18 +489,114 @@ export async function runTestSync(
             clientId,
             runId
           );
-          processed++;
-          await log.record("syncContact", "success", {
-            sourceId: clientId,
-            targetId: result.hubspotId,
-            message: result.action,
-            detail: { email: client.Email },
-          });
+          if (result.action === "skipped") {
+            await log.record("syncContact", "skipped", {
+              sourceId: clientId,
+              targetId: result.hubspotId,
+              message: result.reason ?? result.action,
+            });
+          } else {
+            processed++;
+            await log.record("syncContact", "success", {
+              sourceId: clientId,
+              targetId: result.hubspotId,
+              message: result.action,
+            });
+          }
           await bumpProgress();
         } catch (e) {
           failed++;
           await log.fail("syncContact", e, clientId);
           await bumpProgress();
+        }
+      }
+      }
+
+      if (toMindbody) {
+        const accessToken = await getValidAccessToken(hubspotAccount);
+        await log.record(
+          "listHubspotContacts",
+          "success",
+          {
+            message: `Fetching up to ${eachLimit} contacts from HubSpot`,
+            direction: "hs_to_mb",
+          }
+        );
+        let contacts;
+        try {
+          if (isContactSyncPinned()) {
+            contacts = [];
+            for (const clientId of parseSyncOnlyClientIds()) {
+              const hubspotId = await searchContactByMindbodyId(
+                accessToken,
+                clientId
+              );
+              if (!hubspotId) continue;
+              contacts.push({
+                id: hubspotId,
+                properties: { mindbody_client_id: clientId },
+              });
+            }
+          } else {
+            contacts = await searchRecentContacts(accessToken, {
+              limit: eachLimit,
+              properties: [
+                "email",
+                "firstname",
+                "lastname",
+                "phone",
+                "mindbody_client_id",
+                "createdate",
+              ],
+              createdOnOrAfter: settings.sync_cutoff_date,
+            });
+          }
+        } catch (e) {
+          await log.fail("listHubspotContacts", e, undefined, "hs_to_mb");
+          await finishRun("failed", processed, Math.max(failed, 1));
+          throw e;
+        }
+
+        await log.record("listHubspotContacts", "success", {
+          message: `Fetched ${contacts.length} HubSpot contacts`,
+          direction: "hs_to_mb",
+          detail: { returned: contacts.length },
+        });
+
+        for (const contact of contacts) {
+          log.step("syncContact.hs_to_mb.start", {
+            contactId: contact.id,
+          });
+          try {
+            const result = await syncContactHubspotToMindbody(
+              tenantId,
+              hubspotAccount,
+              mindbodyAccount,
+              settings,
+              contact.id
+            );
+            if (result.action === "skipped") {
+              await log.record("syncContact.hs_to_mb", "skipped", {
+                sourceId: contact.id,
+                targetId: result.mindbodyId,
+                message: result.reason ?? "skipped",
+                direction: "hs_to_mb",
+              });
+            } else {
+              processed++;
+              await log.record("syncContact.hs_to_mb", "success", {
+                sourceId: contact.id,
+                targetId: result.mindbodyId,
+                message: result.action,
+                direction: "hs_to_mb",
+              });
+            }
+            await bumpProgress();
+          } catch (e) {
+            failed++;
+            await log.fail("syncContact.hs_to_mb", e, contact.id, "hs_to_mb");
+            await bumpProgress();
+          }
         }
       }
     }
@@ -443,9 +609,32 @@ export async function runTestSync(
         throw new Error(msg);
       }
 
+      const toHubspot = allowsSync(
+        settings.deals_direction,
+        "mindbody",
+        "hubspot"
+      );
+      const toMindbody = allowsSync(
+        settings.deals_direction,
+        "hubspot",
+        "mindbody"
+      );
+      if (!toHubspot && !toMindbody) {
+        const msg = "Deal direction does not allow a test sync";
+        await log.record("deals_direction.check", "skipped", { message: msg });
+        await finishRun("failed", 0, 1);
+        throw new Error(msg);
+      }
+
+      const eachLimit =
+        toHubspot && toMindbody
+          ? Math.ceil(TEST_SYNC_RECORD_LIMIT / 2)
+          : TEST_SYNC_RECORD_LIMIT;
+
+      if (toHubspot) {
       const dealItems = await loadTestDealItems(
         mindbodyAccount,
-        TEST_SYNC_RECORD_LIMIT,
+        eachLimit,
         log,
         settings
       );
@@ -541,6 +730,75 @@ export async function runTestSync(
           failed++;
           await log.fail(`syncDeal.${item.kind}`, e, externalId);
           await bumpProgress();
+        }
+      }
+      }
+
+      if (toMindbody) {
+        const accessToken = await getValidAccessToken(hubspotAccount);
+        await log.record("listHubspotDeals", "success", {
+          message: `Fetching up to ${eachLimit} deals from HubSpot`,
+          direction: "hs_to_mb",
+        });
+        let deals;
+        try {
+          deals = await searchRecentDeals(accessToken, {
+            limit: eachLimit,
+            properties: [
+              "dealname",
+              "deal_source",
+              "mindbody_client_id",
+              "createdate",
+            ],
+            createdOnOrAfter: settings.sync_cutoff_date,
+          });
+        } catch (e) {
+          await log.fail("listHubspotDeals", e, undefined, "hs_to_mb");
+          await finishRun("failed", processed, Math.max(failed, 1));
+          throw e;
+        }
+
+        await log.record("listHubspotDeals", "success", {
+          message: `Fetched ${deals.length} HubSpot deals`,
+          direction: "hs_to_mb",
+          detail: { returned: deals.length },
+        });
+
+        for (const deal of deals) {
+          log.step("syncDeal.hs_to_mb.start", {
+            dealId: deal.id,
+            dealname: deal.properties.dealname ?? null,
+          });
+          try {
+            const result = await syncDealHubspotToMindbody(
+              tenantId,
+              hubspotAccount,
+              mindbodyAccount,
+              settings,
+              deal.id
+            );
+            if (result.action === "skipped") {
+              await log.record("syncDeal.hs_to_mb", "skipped", {
+                sourceId: deal.id,
+                targetId: result.mindbodyClientId,
+                message: result.reason,
+                direction: "hs_to_mb",
+              });
+            } else {
+              processed++;
+              await log.record("syncDeal.hs_to_mb", "success", {
+                sourceId: deal.id,
+                targetId: result.mindbodyClientId,
+                message: "Updated Mindbody client from HubSpot deal contact",
+                direction: "hs_to_mb",
+              });
+            }
+            await bumpProgress();
+          } catch (e) {
+            failed++;
+            await log.fail("syncDeal.hs_to_mb", e, deal.id, "hs_to_mb");
+            await bumpProgress();
+          }
         }
       }
     }

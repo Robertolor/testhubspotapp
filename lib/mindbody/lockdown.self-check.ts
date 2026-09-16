@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   isAllowlistedMindbodyClient,
+  isContactSyncPinned,
   isMindbodySiteLockedDown,
+  isPinnedMindbodyClient,
   parseLockdownClientIds,
   parseLockdownSiteIds,
+  parseSyncOnlyClientIds,
   shouldCaptureMindbodyWebhook,
   webhookEventIdsForSite,
 } from "./lockdown";
@@ -35,17 +38,24 @@ assert(
   "lockdown site ids must come from env"
 );
 assert(
-  source.includes("MINDBODY_LOCKDOWN_CLIENT_IDS"),
-  "lockdown client ids must come from env"
+  source.includes("MINDBODY_SYNC_ONLY_CLIENT_IDS"),
+  "sync-only client ids must come from env"
 );
 
 const savedSites = process.env.MINDBODY_LOCKDOWN_SITE_IDS;
 const savedClients = process.env.MINDBODY_LOCKDOWN_CLIENT_IDS;
+const savedPin = process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS;
 
 try {
   delete process.env.MINDBODY_LOCKDOWN_SITE_IDS;
   delete process.env.MINDBODY_LOCKDOWN_CLIENT_IDS;
+  delete process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS;
   assert(parseLockdownSiteIds().length === 0, "empty env must unlock all sites");
+  assert(!isContactSyncPinned(), "empty pin env must not pin contacts");
+  assert(
+    isPinnedMindbodyClient("any"),
+    "unpinned mode must allow any client"
+  );
   assert(!isMindbodySiteLockedDown(5721493), "unset lockdown must not lock a site");
   assert(
     isAllowlistedMindbodyClient(5721493, "any"),
@@ -84,11 +94,19 @@ try {
     }),
     "locked sites must ignore non-updated events"
   );
+
+  process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS = "client-a";
+  assert(isContactSyncPinned(), "pin env must enable contact pin");
+  assert(parseSyncOnlyClientIds().includes("client-a"), "pin csv must parse");
+  assert(isPinnedMindbodyClient("client-a"), "pinned client must pass");
+  assert(!isPinnedMindbodyClient("client-b"), "other clients must fail when pinned");
 } finally {
   if (savedSites === undefined) delete process.env.MINDBODY_LOCKDOWN_SITE_IDS;
   else process.env.MINDBODY_LOCKDOWN_SITE_IDS = savedSites;
   if (savedClients === undefined) delete process.env.MINDBODY_LOCKDOWN_CLIENT_IDS;
   else process.env.MINDBODY_LOCKDOWN_CLIENT_IDS = savedClients;
+  if (savedPin === undefined) delete process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS;
+  else process.env.MINDBODY_SYNC_ONLY_CLIENT_IDS = savedPin;
 }
 
 console.log("lockdown self-check passed");

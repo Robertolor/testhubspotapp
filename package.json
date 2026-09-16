@@ -23,6 +23,8 @@
     "verify:infra:all": "npx --yes tsx scripts/verify-infra.ts --mode all",
     "mindbody:webhook-test": "npx --yes tsx scripts/trigger-mindbody-webhook.ts",
     "smoke:hubspot-contact": "npx --yes tsx scripts/smoke-hubspot-contact.ts",
+    "pick:pinned-contact": "npx --yes tsx scripts/pick-pinned-contact.ts",
+    "smoke:bidirectional-contact": "npx --yes tsx scripts/smoke-bidirectional-contact.ts",
     "stripe:ensure-test-offer": "npx --yes tsx scripts/ensure-stripe-test-offer.ts"
   },
   "dependencies": {

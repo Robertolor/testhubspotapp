@@ -660,9 +660,13 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
       <Card className="border-l-4 border-l-brand-accent">
         <CardTitle>Try a small sync</CardTitle>
         <p className="mt-1 text-sm text-slate-600">
-          Copies up to <strong>20</strong> contacts or deals from Mindbody to
-          HubSpot. If you set a cutoff date below, only newer records are
-          included. Watch progress in Reports.
+          Copies up to <strong>20</strong> records using the direction you save
+          below. Mindbody → HubSpot uses your field mappings. HubSpot → Mindbody
+          uses that same mapping table in reverse for contacts (read-only
+          Mindbody fields like balance are skipped). Purchases stay
+          Mindbody-only. If the server has a one-client pin, Test Sync and
+          live contact jobs only that Mindbody client. Watch progress in
+          Reports.
         </p>
         {testSyncNeedsBilling ? (
           <BillingRequiredNotice className="mt-3" />

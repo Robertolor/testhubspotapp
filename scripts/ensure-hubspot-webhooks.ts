@@ -49,7 +49,11 @@ async function main(): Promise<void> {
         lastError = listed.body.slice(0, 300);
         continue;
       }
-      const result = await ensureHubspotWebhookSubscriptions(token, portalId);
+      const result = await ensureHubspotWebhookSubscriptions(
+        token,
+        portalId,
+        account.tenant_id
+      );
       console.log("created", result.created.join(", ") || "(none)");
       console.log("already_active", result.skipped.join(", ") || "(none)");
       console.log("failed", result.failed.join(", ") || "(none)");

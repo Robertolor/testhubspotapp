@@ -2,6 +2,7 @@ import {
   getHubspotAppId,
   HUBSPOT_WEBHOOK_SUBSCRIPTIONS,
 } from "@/lib/hubspot/config";
+import { getFieldMappings } from "@/lib/sync/field-mappings";
 
 type SubscriptionRow = {
   id?: string | number;
@@ -49,13 +50,55 @@ export async function listHubspotWebhookSubscriptions(
 
 export async function ensureHubspotWebhookSubscriptions(
   accessToken: string,
-  portalId: number
+  portalId: number,
+  tenantId?: string
 ): Promise<{ created: string[]; skipped: string[]; failed: string[] }> {
   const appId = getHubspotAppId();
   const listed = await listHubspotWebhookSubscriptions(accessToken);
   const created: string[] = [];
   const skipped: string[] = [];
   const failed: string[] = [];
+
+  const mappedProperties = new Set<string>();
+  if (tenantId) {
+    try {
+      const mappings = await getFieldMappings(tenantId, "contact");
+      for (const row of mappings) {
+        const name = row.hubspot_property?.trim();
+        if (
+          !name ||
+          name === "mindbody_site_id" ||
+          name === "mindbody_last_synced_at"
+        ) {
+          continue;
+        }
+        mappedProperties.add(name);
+      }
+    } catch (error) {
+      console.warn(
+        `HubSpot webhook mapping lookup for portal ${portalId}:`,
+        error
+      );
+    }
+  }
+
+  const desiredByKey = new Map<
+    string,
+    { eventType: string; propertyName?: string }
+  >();
+  for (const item of [
+    ...HUBSPOT_WEBHOOK_SUBSCRIPTIONS,
+    ...[...mappedProperties].map((propertyName) => ({
+      eventType: "contact.propertyChange" as const,
+      propertyName,
+    })),
+  ]) {
+    desiredByKey.set(
+      subscriptionKey(item.eventType, item.propertyName),
+      item
+    );
+  }
+  const desired = [...desiredByKey.values()];
 
   if (!listed.ok) {
     console.warn(
@@ -64,7 +107,7 @@ export async function ensureHubspotWebhookSubscriptions(
     return {
       created,
       skipped,
-      failed: HUBSPOT_WEBHOOK_SUBSCRIPTIONS.map((item) =>
+      failed: desired.map((item) =>
         subscriptionKey(item.eventType, item.propertyName)
       ),
     };
@@ -76,7 +119,7 @@ export async function ensureHubspotWebhookSubscriptions(
       .map((row) => subscriptionKey(row.eventType, row.propertyName))
   );
 
-  for (const item of HUBSPOT_WEBHOOK_SUBSCRIPTIONS) {
+  for (const item of desired) {
     const key = subscriptionKey(item.eventType, item.propertyName);
     if (existingKeys.has(key)) {
       skipped.push(key);

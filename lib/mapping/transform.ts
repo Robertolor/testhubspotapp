@@ -230,3 +230,133 @@ export function mapMindbodyFieldsToHubspot(
 
   return props;
 }
+
+const CUSTOM_FIELD_WRITE = /^custom:(\d+)$/i;
+const HUBSPOT_CONTACT_INTERNAL_PROPS = new Set([
+  "mindbody_site_id",
+  "mindbody_last_synced_at",
+]);
+
+/**
+ * Format a HubSpot property value for a Mindbody client field.
+ * Returns null when empty or the value cannot be represented.
+ */
+export function formatForMindbody(
+  value: unknown,
+  mindbodyType: string | null | undefined,
+  hubspotType: string | null | undefined
+): string | number | boolean | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+
+  const mb = normalizeMindbodyType(mindbodyType);
+  void hubspotType;
+
+  switch (mb) {
+    case "boolean": {
+      const formatted = formatAsBoolean(value);
+      if (formatted === null) return null;
+      return formatted === "true";
+    }
+    case "number": {
+      const formatted = formatAsNumber(value);
+      if (formatted === null) return null;
+      return Number(formatted);
+    }
+    case "datetime": {
+      const date = parseToDate(value);
+      if (!date) return null;
+      return date.toISOString().replace(/\.\d{3}Z$/, "");
+    }
+    default:
+      return formatAsString(value);
+  }
+}
+
+export interface MindbodyClientWritePayload {
+  FirstName: string;
+  LastName: string;
+  Email: string;
+  Id?: string;
+  CustomClientFields?: Array<{ Id: number; Value: string }>;
+  HomeLocation?: { Id: number };
+  [key: string]: unknown;
+}
+
+function mappingValue(
+  mappings: MindbodyMappingRef[],
+  props: Record<string, string>,
+  mindbodyField: string,
+  fallbackProp?: string
+): string {
+  const key =
+    mappings.find((mapping) => mapping.mindbody_field === mindbodyField)
+      ?.hubspot_property ?? fallbackProp;
+  if (!key) return "";
+  return (props[key] ?? "").trim();
+}
+
+/** Map HubSpot contact properties through the tenant's saved mappings into a Mindbody client write. */
+export function mapHubspotFieldsToMindbodyClient(
+  mappings: MindbodyMappingRef[],
+  props: Record<string, string>,
+  isWritable: (mindbodyField: string) => boolean
+): MindbodyClientWritePayload {
+  const customFields: Array<{ Id: number; Value: string }> = [];
+  const client: Record<string, unknown> = {};
+
+  for (const mapping of mappings) {
+    const hsProp = mapping.hubspot_property;
+    if (!hsProp || HUBSPOT_CONTACT_INTERNAL_PROPS.has(hsProp)) continue;
+
+    const mbField = mapping.mindbody_field.trim();
+    if (!mbField || mbField === "Id" || mbField === "UniqueId") continue;
+    if (!isWritable(mbField)) continue;
+
+    const raw = props[hsProp];
+    const formatted = formatForMindbody(
+      raw,
+      mapping.mindbody_field_type,
+      mapping.hubspot_property_type
+    );
+    if (formatted === null) continue;
+
+    const customMatch = CUSTOM_FIELD_WRITE.exec(mbField);
+    if (customMatch) {
+      customFields.push({
+        Id: Number(customMatch[1]),
+        Value: String(formatted),
+      });
+      continue;
+    }
+
+    if (mbField === "HomeLocation.Id") {
+      const locationId = Number(formatted);
+      if (Number.isFinite(locationId)) {
+        client.HomeLocation = { Id: locationId };
+      }
+      continue;
+    }
+
+    client[mbField] = formatted;
+  }
+
+  if (customFields.length) {
+    client.CustomClientFields = customFields;
+  }
+
+  const email = mappingValue(mappings, props, "Email", "email");
+  const firstName =
+    mappingValue(mappings, props, "FirstName", "firstname") || "HubSpot";
+  const lastName =
+    mappingValue(mappings, props, "LastName", "lastname") || "Contact";
+  const id = (props.mindbody_client_id ?? "").trim() || undefined;
+
+  return {
+    ...client,
+    FirstName: firstName,
+    LastName: lastName,
+    Email: email,
+    ...(id ? { Id: id } : {}),
+  };
+}

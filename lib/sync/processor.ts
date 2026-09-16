@@ -5,14 +5,19 @@ import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
 import {
   extractMindbodyWebhookClientId,
   isAllowlistedMindbodyClient,
+  isContactSyncPinned,
   isMindbodySiteLockedDown,
+  isPinnedMindbodyClient,
   lockdownSkipMessage,
+  pinnedContactSkipMessage,
 } from "@/lib/mindbody/lockdown";
 import {
   syncContactHubspotToMindbody,
   syncContactMindbodyToHubspot,
 } from "@/lib/sync/contacts";
+import { syncDealHubspotToMindbody } from "@/lib/sync/deals-reverse";
 import { syncContractToHubspotDeal, syncSaleToHubspotDeal } from "@/lib/sync/deals";
+import { allowsSync } from "@/lib/sync/direction";
 import {
   completeSyncRun,
   createSyncRun,
@@ -195,8 +200,33 @@ async function processHubspotEvent(
   const subType = String(event.subscriptionType ?? "");
   const objectId = String(event.objectId ?? "");
 
+  if (subType.startsWith("contact.deletion") || subType === "contact.privacyDeletion") {
+    await logSyncEvent(
+      runId,
+      tenantId,
+      "contact",
+      "hs_to_mb",
+      "skipped",
+      "HubSpot contact deletion is not synced to Mindbody",
+      objectId
+    );
+    return;
+  }
+
   if (subType.startsWith("contact.") && mindbodyAccount) {
     if (!settings.contacts_enabled) return;
+    if (!allowsSync(settings.contacts_direction, "hubspot", "mindbody")) {
+      await logSyncEvent(
+        runId,
+        tenantId,
+        "contact",
+        "hs_to_mb",
+        "skipped",
+        "Contact direction is Mindbody → HubSpot only",
+        objectId
+      );
+      return;
+    }
     const result = await syncContactHubspotToMindbody(
       tenantId,
       hubspotAccount,
@@ -209,22 +239,71 @@ async function processHubspotEvent(
       tenantId,
       "contact",
       "hs_to_mb",
-      "success",
-      undefined,
+      result.action === "skipped" ? "skipped" : "success",
+      result.action === "skipped"
+        ? (result.reason ?? "Skipped HubSpot → Mindbody contact")
+        : result.action,
       objectId,
       result.mindbodyId
     );
     return;
   }
 
-  if (subType.startsWith("deal.")) {
+  if (subType.startsWith("deal.deletion")) {
     await logSyncEvent(
       runId,
       tenantId,
       "deal",
       "hs_to_mb",
       "skipped",
-      "HubSpot → Mindbody deal sync not yet implemented"
+      "HubSpot deal deletion is not synced to Mindbody",
+      objectId
+    );
+    return;
+  }
+
+  if (subType.startsWith("deal.")) {
+    if (!mindbodyAccount) {
+      await logSyncEvent(
+        runId,
+        tenantId,
+        "deal",
+        "hs_to_mb",
+        "skipped",
+        "Mindbody is not connected",
+        objectId
+      );
+      return;
+    }
+    if (!settings.deals_enabled) return;
+    if (!allowsSync(settings.deals_direction, "hubspot", "mindbody")) {
+      await logSyncEvent(
+        runId,
+        tenantId,
+        "deal",
+        "hs_to_mb",
+        "skipped",
+        "Deal direction is Mindbody → HubSpot only",
+        objectId
+      );
+      return;
+    }
+    const result = await syncDealHubspotToMindbody(
+      tenantId,
+      hubspotAccount,
+      mindbodyAccount,
+      settings,
+      objectId
+    );
+    await logSyncEvent(
+      runId,
+      tenantId,
+      "deal",
+      "hs_to_mb",
+      result.action === "skipped" ? "skipped" : "success",
+      result.reason ?? "Updated Mindbody client from HubSpot deal contact",
+      objectId,
+      result.mindbodyClientId
     );
   }
 }
@@ -247,6 +326,25 @@ async function processMindbodyEvent(
     unknown
   >;
 
+  const pinClientId = String(
+    data.clientId ?? data.ClientId ?? data.Id ?? ""
+  ).trim();
+  if (
+    isContactSyncPinned() &&
+    (!pinClientId || !isPinnedMindbodyClient(pinClientId))
+  ) {
+    await logSyncEvent(
+      runId,
+      tenantId,
+      "contact",
+      "mb_to_hs",
+      "skipped",
+      pinnedContactSkipMessage(pinClientId || "unknown"),
+      pinClientId || undefined
+    );
+    return;
+  }
+
   if (eventId === "client.created" || eventId === "client.updated") {
     const clientId = String(data.clientId ?? data.Id ?? "");
     const result = await syncContactMindbodyToHubspot(
@@ -262,8 +360,10 @@ async function processMindbodyEvent(
       tenantId,
       "contact",
       "mb_to_hs",
-      "success",
-      undefined,
+      result.action === "skipped" ? "skipped" : "success",
+      result.action === "skipped"
+        ? (result.reason ?? "Skipped Mindbody → HubSpot contact")
+        : undefined,
       clientId,
       result.hubspotId
     );
@@ -418,7 +518,7 @@ export async function runBackfill(
           continue;
         }
         try {
-          await syncContactMindbodyToHubspot(
+          const result = await syncContactMindbodyToHubspot(
             tenantId,
             hubspotAccount,
             mindbodyAccount,
@@ -426,7 +526,7 @@ export async function runBackfill(
             c.Id,
             runId
           );
-          processed++;
+          if (result.action !== "skipped") processed++;
         } catch (e) {
           failed++;
           await logSyncError(

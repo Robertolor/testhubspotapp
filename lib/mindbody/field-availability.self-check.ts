@@ -15,6 +15,7 @@ import {
   appointmentFieldAvailability,
   contactFieldAvailability,
   contractFieldAvailability,
+  isMindbodyContactFieldWritable,
   lineItemFieldAvailability,
   saleFieldAvailability,
   visitFieldAvailability,
@@ -77,6 +78,19 @@ function assertCatalogTags(
 export function runFieldAvailabilitySelfCheck(): void {
   assert(contactFieldAvailability("Email") === "webhook", "Email is on client webhook");
   assert(contactFieldAvailability("Id") === "webhook", "Id maps from clientId");
+  assert(isMindbodyContactFieldWritable("Email"), "Email is writable on reverse");
+  assert(isMindbodyContactFieldWritable("Notes"), "Notes is writable on reverse");
+  assert(isMindbodyContactFieldWritable("custom:3"), "custom fields are writable");
+  assert(isMindbodyContactFieldWritable("HomeLocation.Id"), "home location id is writable");
+  assert(!isMindbodyContactFieldWritable("Id"), "Id is identity, not a reverse write");
+  assert(
+    !isMindbodyContactFieldWritable("AccountBalance"),
+    "AccountBalance is not writable"
+  );
+  assert(
+    !isMindbodyContactFieldWritable("HomeLocation.Name"),
+    "home location name is not writable"
+  );
   assert(contactFieldAvailability("FormId") === "webhook", "FormId is on live client webhook");
   assert(
     contactFieldAvailability("AccountBalance") === "public_api",

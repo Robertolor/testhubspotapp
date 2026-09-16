@@ -30,6 +30,7 @@ if (-not $appUrl) { $appUrl = Get-DotEnvValue $envFile "NEXT_PUBLIC_APP_URL" }
 $mbKey = Get-DotEnvValue $envFile "MINDBODY_DEVELOPER_API_KEY"
 $lockdownSites = Get-DotEnvValue $envFile "MINDBODY_LOCKDOWN_SITE_IDS"
 $lockdownClients = Get-DotEnvValue $envFile "MINDBODY_LOCKDOWN_CLIENT_IDS"
+$syncOnlyClients = Get-DotEnvValue $envFile "MINDBODY_SYNC_ONLY_CLIENT_IDS"
 $billingEnforcement = Get-DotEnvValue $envFile "BILLING_ENFORCEMENT"
 if (-not $billingEnforcement) { $billingEnforcement = "false" }
 
@@ -57,6 +58,7 @@ $overrides = @(
   "MindbodyDeveloperApiKey=$mbKey",
   "MindbodyLockdownSiteIds=$lockdownSites",
   "MindbodyLockdownClientIds=$lockdownClients",
+  "MindbodySyncOnlyClientIds=$syncOnlyClients",
   "BillingEnforcement=$billingEnforcement"
 ) -join " "
 

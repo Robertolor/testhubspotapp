@@ -218,6 +218,125 @@ export async function searchContactByMindbodyId(
   return data.results[0]?.id ?? null;
 }
 
+export interface HubspotListRecord {
+  id: string;
+  properties: Record<string, string>;
+  createdAt?: string;
+}
+
+async function searchCrmObjects(
+  accessToken: string,
+  object: "contacts" | "deals",
+  options: {
+    limit: number;
+    properties: string[];
+    createdOnOrAfter?: string | null;
+  }
+): Promise<HubspotListRecord[]> {
+  const filters = options.createdOnOrAfter
+    ? [
+        {
+          filters: [
+            {
+              propertyName: "createdate",
+              operator: "GTE",
+              value: `${options.createdOnOrAfter}T00:00:00.000Z`,
+            },
+          ],
+        },
+      ]
+    : [];
+
+  const res = await hubspotFetch(
+    accessToken,
+    `/crm/v3/objects/${object}/search`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        filterGroups: filters,
+        sorts: [{ propertyName: "createdate", direction: "DESCENDING" }],
+        properties: options.properties,
+        limit: options.limit,
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(
+      `HubSpot ${object} search failed: ${await res.text()}`
+    );
+  }
+  const data = (await res.json()) as {
+    results?: Array<{
+      id: string;
+      properties?: Record<string, string>;
+      createdAt?: string;
+    }>;
+  };
+  return (data.results ?? []).map((row) => ({
+    id: row.id,
+    properties: row.properties ?? {},
+    createdAt: row.createdAt,
+  }));
+}
+
+export async function searchRecentContacts(
+  accessToken: string,
+  options: {
+    limit: number;
+    properties: string[];
+    createdOnOrAfter?: string | null;
+  }
+): Promise<HubspotListRecord[]> {
+  return searchCrmObjects(accessToken, "contacts", options);
+}
+
+export async function searchRecentDeals(
+  accessToken: string,
+  options: {
+    limit: number;
+    properties: string[];
+    createdOnOrAfter?: string | null;
+  }
+): Promise<HubspotListRecord[]> {
+  return searchCrmObjects(accessToken, "deals", options);
+}
+
+export async function getDeal(
+  accessToken: string,
+  dealId: string,
+  properties?: string[]
+): Promise<Record<string, string>> {
+  const params = properties?.length
+    ? `?properties=${properties.join(",")}`
+    : "";
+  const res = await hubspotFetch(
+    accessToken,
+    `/crm/v3/objects/deals/${dealId}${params}`
+  );
+  if (!res.ok) {
+    throw new Error(`HubSpot get deal failed: ${await res.text()}`);
+  }
+  const data = (await res.json()) as { properties: Record<string, string> };
+  return data.properties;
+}
+
+export async function getDealAssociatedContactIds(
+  accessToken: string,
+  dealId: string
+): Promise<string[]> {
+  const res = await hubspotFetch(
+    accessToken,
+    `/crm/v3/objects/deals/${dealId}/associations/contacts`
+  );
+  if (!res.ok) {
+    throw new Error(
+      `HubSpot deal contact associations failed: ${await res.text()}`
+    );
+  }
+  const data = (await res.json()) as { results?: Array<{ id: string }> };
+  return (data.results ?? []).map((row) => row.id).filter(Boolean);
+}
+
 export async function searchDealByMindbodyId(
   accessToken: string,
   propertyName:

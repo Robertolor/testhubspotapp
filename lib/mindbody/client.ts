@@ -1,6 +1,7 @@
 import { decryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
+import type { MindbodyClientWritePayload } from "@/lib/mapping/transform";
 import { MINDBODY_PUBLIC_API } from "@/lib/mindbody/config";
 import { getValidMindbodyUserToken } from "@/lib/mindbody/tokens";
 
@@ -165,26 +166,49 @@ export async function listMindbodyClients(
 
 export async function addOrUpdateMindbodyClient(
   account: MindbodyAccount,
-  client: {
-    FirstName: string;
-    LastName: string;
-    Email: string;
-    MobilePhone?: string;
-    Id?: string;
-  }
+  client: MindbodyClientWritePayload
 ): Promise<string> {
+  const firstName = String(client.FirstName ?? "").trim() || "HubSpot";
+  const lastName = String(client.LastName ?? "").trim() || "Contact";
+  const body: Record<string, unknown> = {
+    ...client,
+    FirstName: firstName,
+    LastName: lastName,
+    Email: client.Email,
+  };
+  if (!client.Id) delete body.Id;
+  if (
+    !Array.isArray(client.CustomClientFields) ||
+    client.CustomClientFields.length === 0
+  ) {
+    delete body.CustomClientFields;
+  }
+
+  if (client.Id) {
+    const updateRes = await mindbodyRequestForAccount(
+      account,
+      "POST",
+      "/client/updateclient",
+      undefined,
+      {
+        Client: body,
+        CrossRegionalUpdate: false,
+      }
+    );
+    if (updateRes.ok) {
+      const updated = (await updateRes.json()) as { Client?: { Id: string } };
+      return updated.Client?.Id ?? client.Id;
+    }
+  }
+
+  const createBody = { ...body };
+  delete createBody.Id;
   const res = await mindbodyRequestForAccount(
     account,
     "POST",
     "/client/addclient",
     undefined,
-    {
-      FirstName: client.FirstName,
-      LastName: client.LastName,
-      Email: client.Email,
-      MobilePhone: client.MobilePhone,
-      Id: client.Id,
-    }
+    createBody
   );
   if (!res.ok) {
     throw new Error(`Mindbody add/update client failed: ${await res.text()}`);

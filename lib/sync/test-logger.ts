@@ -24,6 +24,7 @@ export class TestSyncLogger {
       sourceId?: string;
       targetId?: string;
       entityType?: EntityType;
+      direction?: string;
       detail?: Record<string, unknown>;
     }
   ): Promise<void> {
@@ -37,7 +38,7 @@ export class TestSyncLogger {
       this.runId,
       this.tenantId,
       opts?.entityType ?? this.entityType,
-      "mb_to_hs",
+      opts?.direction ?? "mb_to_hs",
       status,
       message,
       opts?.sourceId,
@@ -48,7 +49,8 @@ export class TestSyncLogger {
   async fail(
     phase: string,
     error: unknown,
-    externalId?: string
+    externalId?: string,
+    direction = "mb_to_hs"
   ): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
     this.step(phase, { status: "failed", error: message, externalId });
@@ -56,7 +58,7 @@ export class TestSyncLogger {
       this.runId,
       this.tenantId,
       this.entityType,
-      "mb_to_hs",
+      direction,
       "failed",
       `[${phase}] ${message}`,
       externalId

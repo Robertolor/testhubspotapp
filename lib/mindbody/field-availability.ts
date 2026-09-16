@@ -416,6 +416,50 @@ export function dealFieldAvailability(
   }
 }
 
+/** Mindbody Add/Update Client fields we will write on HubSpot → Mindbody. */
+export const MINDBODY_CONTACT_WRITABLE_FIELDS = new Set([
+  "Email",
+  "FirstName",
+  "LastName",
+  "MiddleName",
+  "MobilePhone",
+  "HomePhone",
+  "WorkPhone",
+  "WorkExtension",
+  "AddressLine1",
+  "AddressLine2",
+  "City",
+  "State",
+  "PostalCode",
+  "Country",
+  "BirthDate",
+  "Gender",
+  "AppointmentGenderPreference",
+  "ReferredBy",
+  "Notes",
+  "IsProspect",
+  "IsCompany",
+  "Status",
+  "IsLiabilityReleased",
+  "LiabilityAgreementDateTime",
+  "SendPromotionalEmails",
+  "SendScheduleEmails",
+  "SendAccountEmails",
+  "SendPromotionalTexts",
+  "SendScheduleTexts",
+  "SendAccountTexts",
+  "HomeLocation.Id",
+]);
+
+const MINDBODY_CONTACT_IDENTITY_FIELDS = new Set(["Id", "UniqueId"]);
+
+export function isMindbodyContactFieldWritable(fieldKey: string): boolean {
+  const key = fieldKey.trim();
+  if (!key || MINDBODY_CONTACT_IDENTITY_FIELDS.has(key)) return false;
+  if (key.startsWith("custom:")) return true;
+  return MINDBODY_CONTACT_WRITABLE_FIELDS.has(key);
+}
+
 export function contactWebhookPath(key: string): string | undefined {
   return CONTACT_CATALOG_WEBHOOK_PATH[key];
 }

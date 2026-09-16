@@ -123,6 +123,27 @@ export async function PUT(
     const result = await saveEntityFieldMappings(tenantId, entity, mappings, {
       mindbodySource: mindbodySource ?? undefined,
     });
+    if (entity === "contact") {
+      try {
+        const { getHubspotAccountByTenant, getValidAccessToken } = await import(
+          "@/lib/hubspot/tokens"
+        );
+        const { ensureHubspotWebhookSubscriptions } = await import(
+          "@/lib/hubspot/webhooks-register"
+        );
+        const account = await getHubspotAccountByTenant(tenantId);
+        if (account) {
+          const token = await getValidAccessToken(account);
+          await ensureHubspotWebhookSubscriptions(
+            token,
+            account.portal_id,
+            tenantId
+          );
+        }
+      } catch (error) {
+        console.warn("[mapping/fields] webhook subscribe after save:", error);
+      }
+    }
     return NextResponse.json({
       entity,
       mindbodySource,

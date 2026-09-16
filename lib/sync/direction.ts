@@ -15,3 +15,14 @@ export function allowsSync(
     return true;
   return false;
 }
+
+/** Skip echo webhooks after we just wrote the other side. */
+export function wasSyncedWithinMs(
+  lastSyncedAt: string | null | undefined,
+  windowMs = 10_000
+): boolean {
+  if (!lastSyncedAt) return false;
+  const at = new Date(lastSyncedAt).getTime();
+  if (Number.isNaN(at)) return false;
+  return Date.now() - at < windowMs;
+}

@@ -1,6 +1,13 @@
 import { getSupabase } from "@/lib/db/client";
 import type { EntityType, FieldMapping, MindbodyMappingSource } from "@/lib/db/types";
-import { extractMindbodyValue, formatForHubspot, mapMindbodyFieldsToHubspot } from "@/lib/mapping/transform";
+import {
+  extractMindbodyValue,
+  formatForHubspot,
+  mapHubspotFieldsToMindbodyClient,
+  mapMindbodyFieldsToHubspot,
+  type MindbodyClientWritePayload,
+} from "@/lib/mapping/transform";
+import { isMindbodyContactFieldWritable } from "@/lib/mindbody/field-availability";
 
 type DefaultFieldMapping = Omit<FieldMapping, "id" | "tenant_id" | "created_at">;
 
@@ -322,29 +329,20 @@ export function applyContactMappings(
   return props;
 }
 
+export function applyHubspotContactToMindbody(
+  mappings: FieldMapping[],
+  props: Record<string, string>
+): MindbodyClientWritePayload {
+  return mapHubspotFieldsToMindbodyClient(
+    mappings,
+    props,
+    isMindbodyContactFieldWritable
+  );
+}
+
 export function mindbodyClientFromHubspot(
   mappings: FieldMapping[],
   props: Record<string, string>
-): {
-  FirstName: string;
-  LastName: string;
-  Email: string;
-  MobilePhone?: string;
-  Id?: string;
-} {
-  const get = (field: string) =>
-    mappings.find((m) => m.mindbody_field === field)?.hubspot_property;
-
-  const emailKey = get("Email") ?? "email";
-  const fnKey = get("FirstName") ?? "firstname";
-  const lnKey = get("LastName") ?? "lastname";
-  const phoneKey = get("MobilePhone") ?? "phone";
-
-  return {
-    FirstName: props[fnKey] ?? "",
-    LastName: props[lnKey] ?? "",
-    Email: props[emailKey] ?? "",
-    MobilePhone: props[phoneKey],
-    Id: props.mindbody_client_id,
-  };
+): MindbodyClientWritePayload {
+  return applyHubspotContactToMindbody(mappings, props);
 }

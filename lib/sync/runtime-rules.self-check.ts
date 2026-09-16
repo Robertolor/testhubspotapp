@@ -4,6 +4,7 @@ import {
   shouldAssociateDealToContact,
   shouldAssociateLineItemToDeal,
 } from "./runtime-rules";
+import { allowsSync, wasSyncedWithinMs } from "./direction";
 import type { SyncSettings } from "@/lib/db/types";
 
 function baseSettings(overrides: Partial<SyncSettings> = {}): SyncSettings {
@@ -79,6 +80,31 @@ export function runRuntimeRulesSelfCheck(): void {
   assert(
     normalized.sync_cutoff_auto_advance === false,
     "normalize defaults auto advance"
+  );
+  assert(
+    allowsSync("mb_to_hs", "mindbody", "hubspot"),
+    "mb_to_hs allows mindbody"
+  );
+  assert(
+    !allowsSync("mb_to_hs", "hubspot", "mindbody"),
+    "mb_to_hs blocks reverse"
+  );
+  assert(
+    allowsSync("hs_to_mb", "hubspot", "mindbody"),
+    "hs_to_mb allows hubspot"
+  );
+  assert(
+    allowsSync("bidirectional", "hubspot", "mindbody"),
+    "bidirectional allows reverse"
+  );
+  assert(!wasSyncedWithinMs(null), "null last_synced_at is not recent");
+  assert(
+    wasSyncedWithinMs(new Date().toISOString()),
+    "just now is recent"
+  );
+  assert(
+    !wasSyncedWithinMs(new Date(Date.now() - 30_000).toISOString()),
+    "30s ago is not recent"
   );
 }
 

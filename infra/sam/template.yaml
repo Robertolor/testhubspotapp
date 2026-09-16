@@ -66,6 +66,10 @@ Parameters:
     Type: String
     Default: ""
     Description: Comma-separated Mindbody client IDs allowed on locked sites.
+  MindbodySyncOnlyClientIds:
+    Type: String
+    Default: ""
+    Description: When set, contact and related sync only these Mindbody client IDs.
   BillingEnforcement:
     Type: String
     Default: "false"
@@ -134,6 +138,7 @@ Resources:
           MINDBODY_DEVELOPER_API_KEY: !Ref MindbodyDeveloperApiKey
           MINDBODY_LOCKDOWN_SITE_IDS: !Ref MindbodyLockdownSiteIds
           MINDBODY_LOCKDOWN_CLIENT_IDS: !Ref MindbodyLockdownClientIds
+          MINDBODY_SYNC_ONLY_CLIENT_IDS: !Ref MindbodySyncOnlyClientIds
           BILLING_ENFORCEMENT: !Ref BillingEnforcement
       Tags:
         Project: mindbody-hubspot-sync
