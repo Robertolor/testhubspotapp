@@ -1,4 +1,5 @@
 import { getSupabase } from "@/lib/db/client";
+import { encryptStoredText, decryptSyncEventRow } from "@/lib/crypto/stored-text";
 import type {
   EntityType,
   SyncEventStatus,
@@ -88,7 +89,7 @@ export async function reconcileStaleSyncRuns(
       .select("id", { count: "exact", head: true })
       .eq("sync_run_id", run.id);
 
-    const list = events ?? [];
+    const list = (events ?? []).map(decryptSyncEventRow);
     const processed = list.filter(
       (e) =>
         e.status === "success" &&
@@ -153,9 +154,9 @@ export async function logSyncEvent(
     entity_type: entityType,
     direction,
     status,
-    message: message ?? null,
-    source_id: sourceId ?? null,
-    target_id: targetId ?? null,
+    message: encryptStoredText(message ?? null),
+    source_id: encryptStoredText(sourceId ?? null),
+    target_id: encryptStoredText(targetId ?? null),
   });
 }
 
@@ -175,8 +176,8 @@ export async function logSyncError(
     sync_run_id: opts?.syncRunId ?? null,
     entity_type: opts?.entityType ?? null,
     source: opts?.source ?? null,
-    external_id: opts?.externalId ?? null,
+    external_id: encryptStoredText(opts?.externalId ?? null),
     error_code: opts?.errorCode ?? null,
-    message,
+    message: encryptStoredText(message) ?? message,
   });
 }

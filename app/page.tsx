@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
+import { safeAppPath } from "@/lib/auth/safe-path";
 import { Button } from "@/components/ui/button";
 
 export default async function HomePage({
@@ -11,7 +12,7 @@ export default async function HomePage({
   const params = await searchParams;
 
   if (session) {
-    redirect(params.redirect || "/setup");
+    redirect(safeAppPath(params.redirect));
   }
 
   return (

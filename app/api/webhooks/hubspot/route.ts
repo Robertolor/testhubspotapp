@@ -6,12 +6,23 @@ import {
   verifyHubspotWebhookV3,
 } from "@/lib/hubspot/webhook-verify";
 import { dispatchProcessWebhook } from "@/lib/queue/dispatch";
+import { encryptWebhookPayload } from "@/lib/crypto/payload";
 import {
   cancelStripeForPortal,
   isHubspotUninstallEvent,
 } from "@/lib/billing/uninstall";
+import { RATE_LIMITS, limitOrReject } from "@/lib/http/rate-limit";
+import { logAppWarn } from "@/lib/log/safe";
 
 export async function POST(request: NextRequest) {
+  const limited = limitOrReject(
+    request,
+    "webhook",
+    RATE_LIMITS.webhook.limit,
+    RATE_LIMITS.webhook.windowMs
+  );
+  if (limited) return limited;
+
   const rawBody = await request.text();
   const url = request.url;
   const signatureV3 = request.headers.get("x-hubspot-signature-v3");
@@ -29,6 +40,10 @@ export async function POST(request: NextRequest) {
   const v1Valid =
     !v3Valid &&
     verifyHubspotWebhookV1(rawBody, signatureV1);
+
+  if (v1Valid) {
+    logAppWarn("hubspot_webhook", { outcome: "signature_v1_fallback" });
+  }
 
   if (!v3Valid && !v1Valid) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
@@ -82,7 +97,7 @@ export async function POST(request: NextRequest) {
       tenant_id: account.tenant_id,
       source: "hubspot",
       idempotency_key: idempotencyKey.slice(0, 500),
-      payload: crmPayload as object,
+      payload: encryptWebhookPayload(crmPayload),
       signature_valid: true,
       status: "queued",
     })

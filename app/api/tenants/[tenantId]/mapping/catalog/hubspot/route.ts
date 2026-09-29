@@ -8,6 +8,7 @@ import {
   getHubspotAccountByTenant,
   getValidAccessToken,
 } from "@/lib/hubspot/tokens";
+import { logAppError } from "@/lib/log/safe";
 
 export async function GET(
   request: NextRequest,
@@ -42,7 +43,7 @@ export async function GET(
     const properties = await listHubspotProperties(accessToken, object);
     return NextResponse.json({ object, properties });
   } catch (e) {
-    console.error("[mapping/catalog/hubspot]", e);
+    logAppError("hubspot_catalog", e);
     return NextResponse.json(
       {
         error:

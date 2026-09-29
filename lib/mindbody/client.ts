@@ -1,4 +1,5 @@
 import { decryptSecret } from "@/lib/crypto/secrets";
+import { decryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
 import type { MindbodyClientWritePayload } from "@/lib/mapping/transform";
@@ -26,7 +27,7 @@ export async function getMindbodyAccountByTenant(
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (error) throw error;
-  return data as MindbodyAccount | null;
+  return data ? decodeMindbodyAccount(data as MindbodyAccount) : null;
 }
 
 export async function getMindbodyAccountsBySite(
@@ -37,7 +38,14 @@ export async function getMindbodyAccountsBySite(
     .select("*")
     .eq("site_id", siteId);
   if (error) throw error;
-  return (data ?? []) as MindbodyAccount[];
+  return ((data ?? []) as MindbodyAccount[]).map(decodeMindbodyAccount);
+}
+
+function decodeMindbodyAccount(account: MindbodyAccount): MindbodyAccount {
+  return {
+    ...account,
+    staff_username: decryptStoredText(account.staff_username),
+  };
 }
 
 function getApiKey(account: MindbodyAccount): string {

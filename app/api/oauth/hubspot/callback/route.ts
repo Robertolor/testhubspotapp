@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { encryptSecret } from "@/lib/crypto/secrets";
+import { encryptStoredText } from "@/lib/crypto/stored-text";
+import { logAppError, logAppWarn } from "@/lib/log/safe";
 import { getSupabase } from "@/lib/db/client";
 import { setSessionCookie } from "@/lib/auth/session";
 import {
@@ -12,8 +14,22 @@ import { bootstrapHubspotProperties } from "@/lib/hubspot/properties";
 import { seedDefaultFieldMappings } from "@/lib/sync/field-mappings";
 import { resumeStripeIfScheduled } from "@/lib/billing/lifecycle";
 import { getAppUrl } from "@/lib/utils";
+import { safeAppPath } from "@/lib/auth/safe-path";
+import {
+  OAUTH_STATE_COOKIE,
+  oauthStateCookieOptions,
+  oauthStateMatches,
+} from "@/lib/auth/oauth-state";
 
 export const dynamic = "force-dynamic";
+
+function redirectHome(error: string) {
+  const response = NextResponse.redirect(
+    `${getAppUrl()}/?error=${encodeURIComponent(error)}`
+  );
+  response.cookies.set(OAUTH_STATE_COOKIE, "", oauthStateCookieOptions(0));
+  return response;
+}
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -21,41 +37,47 @@ export async function GET(request: NextRequest) {
   const error = request.nextUrl.searchParams.get("error");
 
   if (error) {
-    return NextResponse.redirect(
-      `${getAppUrl()}/?error=${encodeURIComponent(error)}`
-    );
+    return redirectHome(error);
   }
 
   if (!code) {
-    return NextResponse.redirect(`${getAppUrl()}/?error=missing_code`);
+    return redirectHome("missing_code");
   }
 
   let tenantIdFromState: string | null = null;
   let redirectAfter = "/setup";
+  const oauthCookie = request.cookies.get(OAUTH_STATE_COOKIE)?.value;
 
   if (state) {
+    // Install-with-HubSpot from this app always sets state + cookie.
+    // Marketplace installs typically omit state; that path stays below.
+    if (!oauthStateMatches(oauthCookie, state)) {
+      return redirectHome("invalid_state");
+    }
+
     const { data: oauthState, error: stateError } = await getSupabase()
       .from("oauth_states")
       .select("*")
       .eq("state", state)
       .maybeSingle();
 
-    if (oauthState && !stateError) {
-      if (new Date(oauthState.expires_at) < new Date()) {
-        return NextResponse.redirect(`${getAppUrl()}/?error=state_expired`);
-      }
-      tenantIdFromState = (oauthState.tenant_id as string | null) ?? null;
-      redirectAfter = oauthState.redirect_after || "/setup";
-      await getSupabase().from("oauth_states").delete().eq("state", state);
+    if (stateError || !oauthState) {
+      return redirectHome("invalid_state");
     }
+    if (new Date(oauthState.expires_at) < new Date()) {
+      return redirectHome("state_expired");
+    }
+    tenantIdFromState = (oauthState.tenant_id as string | null) ?? null;
+    redirectAfter = safeAppPath(oauthState.redirect_after, "/setup");
+    await getSupabase().from("oauth_states").delete().eq("state", state);
   }
 
   let tokens: HubspotTokenResponse;
   try {
     tokens = await exchangeHubspotCode(code);
   } catch (e) {
-    console.error("HubSpot OAuth code exchange failed:", e);
-    return NextResponse.redirect(`${getAppUrl()}/?error=oauth_failed`);
+    logAppError("oauth_callback", e);
+    return redirectHome("oauth_failed");
   }
 
   const tokenInfo = await getHubspotTokenInfo(tokens.access_token);
@@ -87,7 +109,7 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (tenantError || !tenant) {
-      return NextResponse.redirect(`${getAppUrl()}/?error=tenant_create`);
+      return redirectHome("tenant_create");
     }
     tenantId = tenant.id as string;
 
@@ -96,7 +118,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!tenantId) {
-    return NextResponse.redirect(`${getAppUrl()}/?error=tenant_create`);
+    return redirectHome("tenant_create");
   }
 
   await getSupabase().from("hubspot_accounts").upsert(
@@ -107,7 +129,7 @@ export async function GET(request: NextRequest) {
       refresh_token_encrypted: encryptSecret(tokens.refresh_token),
       expires_at: expiresAt,
       scopes: tokenInfo.scopes,
-      hub_domain: tokenInfo.hub_domain,
+      hub_domain: encryptStoredText(tokenInfo.hub_domain),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "portal_id" }
@@ -121,7 +143,7 @@ export async function GET(request: NextRequest) {
   try {
     await resumeStripeIfScheduled(tenantId);
   } catch (e) {
-    console.warn("Resume Stripe after HubSpot reinstall:", e);
+    logAppWarn("oauth_callback", { outcome: "resume_stripe" });
   }
 
   try {
@@ -131,7 +153,7 @@ export async function GET(request: NextRequest) {
       .update({ hubspot_properties_bootstrapped: true })
       .eq("tenant_id", tenantId);
   } catch (e) {
-    console.warn("HubSpot property bootstrap:", e);
+    logAppWarn("oauth_callback", { outcome: "property_bootstrap" });
   }
 
   try {
@@ -141,10 +163,14 @@ export async function GET(request: NextRequest) {
       tenantId
     );
   } catch (e) {
-    console.warn("HubSpot webhook registration:", e);
+    logAppWarn("oauth_callback", { outcome: "webhook_registration" });
   }
 
   await setSessionCookie(tenantId, portalId);
 
-  return NextResponse.redirect(`${getAppUrl()}${redirectAfter}`);
+  const redirectResponse = NextResponse.redirect(
+    `${getAppUrl()}${safeAppPath(redirectAfter)}`
+  );
+  redirectResponse.cookies.set(OAUTH_STATE_COOKIE, "", oauthStateCookieOptions(0));
+  return redirectResponse;
 }

@@ -1,4 +1,15 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/api/health",
+      "missing": [
+        { "type": "header", "key": "x-vercel-cron" },
+        { "type": "header", "key": "authorization" }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ],
   "rewrites": [
     {
       "source": "/oauth/hubspot",

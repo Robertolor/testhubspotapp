@@ -24,4 +24,21 @@ assert(
   "introspect requests must include token_type_hint"
 );
 
+const callback = readFileSync(
+  join(process.cwd(), "app/api/oauth/hubspot/callback/route.ts"),
+  "utf8"
+);
+assert(
+  callback.includes("oauthStateMatches"),
+  "OAuth callback must bind HubSpot state to the browser cookie"
+);
+assert(
+  callback.includes("invalid_state"),
+  "OAuth callback must reject unknown state instead of ignoring it"
+);
+assert(
+  callback.includes("safeAppPath"),
+  "OAuth callback must sanitize redirect_after"
+);
+
 console.log("oauth self-check passed");

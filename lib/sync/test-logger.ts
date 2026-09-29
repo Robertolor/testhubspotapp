@@ -1,7 +1,7 @@
 import type { EntityType, SyncEventStatus } from "@/lib/db/types";
+import { logAppInfo } from "@/lib/log/safe";
 import { logSyncError, logSyncEvent } from "@/lib/sync/runs";
 
-/** TEMP: structured logging for sandbox test sync — remove when full backfill is production-ready */
 export class TestSyncLogger {
   constructor(
     private readonly tenantId: string,
@@ -9,11 +9,13 @@ export class TestSyncLogger {
     private readonly entityType: EntityType
   ) {}
 
-  step(phase: string, detail?: Record<string, unknown>): void {
-    const suffix = detail ? ` ${JSON.stringify(detail)}` : "";
-    console.log(
-      `[test-sync] tenant=${this.tenantId} run=${this.runId} entity=${this.entityType} phase=${phase}${suffix}`
-    );
+  step(phase: string, _detail?: Record<string, unknown>): void {
+    logAppInfo("test_sync", {
+      tenantId: this.tenantId,
+      runId: this.runId,
+      entityType: this.entityType,
+      phase,
+    });
   }
 
   async record(
@@ -28,19 +30,14 @@ export class TestSyncLogger {
       detail?: Record<string, unknown>;
     }
   ): Promise<void> {
-    const message =
-      opts?.message ??
-      (opts?.detail ? `${phase}: ${JSON.stringify(opts.detail)}` : phase);
-
-    this.step(phase, { status, ...opts?.detail, sourceId: opts?.sourceId, targetId: opts?.targetId });
-
+    this.step(phase);
     await logSyncEvent(
       this.runId,
       this.tenantId,
       opts?.entityType ?? this.entityType,
       opts?.direction ?? "mb_to_hs",
       status,
-      message,
+      opts?.message ?? phase,
       opts?.sourceId,
       opts?.targetId
     );
@@ -52,8 +49,8 @@ export class TestSyncLogger {
     externalId?: string,
     direction = "mb_to_hs"
   ): Promise<void> {
-    const message = error instanceof Error ? error.message : String(error);
-    this.step(phase, { status: "failed", error: message, externalId });
+    const message = error instanceof Error ? error.message : "sync failed";
+    this.step(phase);
     await logSyncEvent(
       this.runId,
       this.tenantId,

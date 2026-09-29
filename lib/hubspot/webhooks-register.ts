@@ -74,10 +74,9 @@ export async function ensureHubspotWebhookSubscriptions(
         }
         mappedProperties.add(name);
       }
-    } catch (error) {
+    } catch {
       console.warn(
-        `HubSpot webhook mapping lookup for portal ${portalId}:`,
-        error
+        `HubSpot webhook mapping lookup failed for portal ${portalId}`
       );
     }
   }
@@ -102,7 +101,7 @@ export async function ensureHubspotWebhookSubscriptions(
 
   if (!listed.ok) {
     console.warn(
-      `HubSpot webhook list for portal ${portalId}: ${listed.status} ${listed.body}`
+      `HubSpot webhook list for portal ${portalId}: ${listed.status}`
     );
     return {
       created,
@@ -146,10 +145,10 @@ export async function ensureHubspotWebhookSubscriptions(
       created.push(key);
       continue;
     }
-    const text = await res.text();
+    await res.text();
     failed.push(`${key} (${res.status})`);
     console.warn(
-      `HubSpot webhook subscribe ${key} for portal ${portalId}: ${text}`
+      `HubSpot webhook subscribe ${key} for portal ${portalId}: ${res.status}`
     );
   }
 

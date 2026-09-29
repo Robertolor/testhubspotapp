@@ -6,6 +6,7 @@ import {
   getValidAccessToken,
   isHubspotInstallRevokedError,
 } from "@/lib/hubspot/tokens";
+import { logAppError } from "@/lib/log/safe";
 
 export async function GET(
   _request: Request,
@@ -30,7 +31,7 @@ export async function GET(
     const pipelines = await listDealPipelines(accessToken);
     return NextResponse.json({ pipelines });
   } catch (e) {
-    console.error("[hubspot/pipelines]", e);
+    logAppError("hubspot_pipelines", e);
     if (isHubspotInstallRevokedError(e)) {
       return NextResponse.json(
         { error: "HubSpot was uninstalled. Install the app again." },

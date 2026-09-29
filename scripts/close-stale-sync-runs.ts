@@ -29,6 +29,7 @@ function loadEnvLocal(): void {
 
 async function main(): Promise<void> {
   loadEnvLocal();
+  const { decryptStoredText } = await import("../lib/crypto/stored-text");
   // Avoid supabase-js Realtime/WebSocket requirement on Node 20.
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -61,12 +62,15 @@ async function main(): Promise<void> {
       source_id: string | null;
     }>;
 
-    const processed = events.filter(
-      (e) =>
+    const processed = events.filter((e) => {
+      const message = decryptStoredText(e.message);
+      const sourceId = decryptStoredText(e.source_id);
+      return (
         e.status === "success" &&
-        e.source_id &&
-        (e.message === "created" || e.message === "updated")
-    ).length;
+        sourceId &&
+        (message === "created" || message === "updated")
+      );
+    }).length;
     const failed = events.filter((e) => e.status === "failed").length;
     const status =
       failed > 0

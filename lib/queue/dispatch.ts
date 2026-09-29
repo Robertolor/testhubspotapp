@@ -1,6 +1,7 @@
 import type { EntityType, WebhookSource } from "@/lib/db/types";
 import { getQueueConfig } from "@/lib/queue/config";
 import { enqueueJob } from "@/lib/queue/sqs";
+import { evaluateTenantRunnable } from "@/lib/billing/runnable";
 
 /**
  * Enqueue work for a tenant. When SQS_QUEUE_URL is set, send a tenant-stamped
@@ -12,6 +13,11 @@ export async function dispatchProcessWebhook(data: {
   deliveryId: string;
   payload: unknown;
 }): Promise<void> {
+  const runnable = await evaluateTenantRunnable(data.tenantId);
+  if (runnable !== "ok") {
+    return;
+  }
+
   if (getQueueConfig().enabled) {
     await enqueueJob({
       tenantId: data.tenantId,
@@ -91,10 +97,11 @@ export async function dispatchReplay(
   }
 
   const { processWebhookDelivery } = await import("@/lib/sync/processor");
+  const { decryptWebhookPayload } = await import("@/lib/crypto/payload");
   await processWebhookDelivery({
     tenantId: delivery.tenant_id,
     source: delivery.source,
     deliveryId: delivery.id,
-    payload: delivery.payload,
+    payload: decryptWebhookPayload(delivery.payload),
   });
 }

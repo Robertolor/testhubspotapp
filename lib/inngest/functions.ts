@@ -3,6 +3,7 @@ import { processWebhookDelivery, runBackfill } from "@/lib/sync/processor";
 import { runTestSync } from "@/lib/sync/test-sync";
 import { getSupabase } from "@/lib/db/client";
 import type { EntityType } from "@/lib/db/types";
+import { decryptWebhookPayload } from "@/lib/crypto/payload";
 
 export const processWebhook = inngest.createFunction(
   {
@@ -89,7 +90,7 @@ export const replayWebhook = inngest.createFunction(
       tenantId: delivery.tenant_id,
       source: delivery.source,
       deliveryId: delivery.id,
-      payload: delivery.payload,
+      payload: decryptWebhookPayload(delivery.payload),
     });
   }
 );

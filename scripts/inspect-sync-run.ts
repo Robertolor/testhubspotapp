@@ -44,6 +44,7 @@ async function supabaseGet(table: string, query: string): Promise<unknown> {
 
 async function main(): Promise<void> {
   loadEnvLocal();
+  const { decryptStoredText } = await import("../lib/crypto/stored-text");
   const runIdArg = process.argv[2];
 
   const runs = (await supabaseGet(
@@ -76,8 +77,21 @@ async function main(): Promise<void> {
 
     console.log("\n--- stuck run", run.id, "---");
     console.log("event count:", eventCount.length);
-    console.log("latest events:", events);
-    console.log("errors:", errors);
+    console.log("latest events:", events.map((event) => ({
+      ...event,
+      message: decryptStoredText(
+        typeof event.message === "string" ? event.message : null
+      ),
+    })));
+    console.log("errors:", errors.map((errorRow) => ({
+      ...errorRow,
+      message: decryptStoredText(
+        typeof errorRow.message === "string" ? errorRow.message : null
+      ),
+      external_id: decryptStoredText(
+        typeof errorRow.external_id === "string" ? errorRow.external_id : null
+      ),
+    })));
     if (run.started_at) {
       const ageMin =
         (Date.now() - new Date(String(run.started_at)).getTime()) / 60_000;

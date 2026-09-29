@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { getStripe } from "./stripe";
 import { getBillingSubscriptionRow } from "./subscription";
 import { formatStripeAmount, unixToIso } from "./format";
+import { logAppError } from "@/lib/log/safe";
 
 /** Stripe-hosted card metadata only. Never PAN, CVC, or full number. */
 export type BillingCard = {
@@ -193,7 +194,7 @@ export async function loadBillingDisplay(
       }),
     };
   } catch (error) {
-    console.error("Failed to load Stripe billing display:", error);
+    logAppError("billing_display", error);
     return fallback;
   }
 }

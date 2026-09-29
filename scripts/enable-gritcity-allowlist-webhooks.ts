@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import { encryptSecret } from "../lib/crypto/secrets";
+import { encryptStoredText } from "../lib/crypto/stored-text";
 import { getSupabase } from "../lib/db/client";
 import { MINDBODY_PUBLIC_API } from "../lib/mindbody/config";
 import {
@@ -154,7 +155,7 @@ async function main(): Promise<void> {
     tenant_id: tenantId,
     site_id: siteId,
     api_key_encrypted: encryptSecret(requireEnv("MINDBODY_LIVE_API_KEY")),
-    staff_username: requireEnv("MINDBODY_LIVE_STAFF_USERNAME"),
+    staff_username: encryptStoredText(requireEnv("MINDBODY_LIVE_STAFF_USERNAME")),
     staff_password_encrypted: encryptSecret(
       requireEnv("MINDBODY_LIVE_STAFF_PASSWORD")
     ),

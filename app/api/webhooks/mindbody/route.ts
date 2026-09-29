@@ -4,11 +4,13 @@ import { decryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
 import { getMindbodyAccountsBySite } from "@/lib/mindbody/client";
 import {
-  extractMindbodyWebhookClientId,
   shouldCaptureMindbodyWebhook,
 } from "@/lib/mindbody/lockdown";
 import { verifyMindbodyWebhook } from "@/lib/mindbody/webhook-verify";
 import { dispatchProcessWebhook } from "@/lib/queue/dispatch";
+import { encryptWebhookPayload } from "@/lib/crypto/payload";
+import { RATE_LIMITS, limitOrReject } from "@/lib/http/rate-limit";
+import { logAppInfo, logAppWarn } from "@/lib/log/safe";
 
 export async function HEAD() {
   return new NextResponse(null, { status: 200 });
@@ -51,7 +53,7 @@ async function enqueueDelivery(input: {
       tenant_id: input.tenantId,
       source: "mindbody",
       idempotency_key: idempotencyKey,
-      payload: input.payload as object,
+      payload: encryptWebhookPayload(input.payload),
       signature_valid: true,
       status: "queued",
     })
@@ -75,6 +77,14 @@ async function enqueueDelivery(input: {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = limitOrReject(
+    request,
+    "webhook",
+    RATE_LIMITS.webhook.limit,
+    RATE_LIMITS.webhook.windowMs
+  );
+  if (limited) return limited;
+
   const rawBody = await request.text();
   const signature = request.headers.get("x-mindbody-signature");
 
@@ -95,9 +105,9 @@ export async function POST(request: NextRequest) {
 
   const tenantIds = await tenantIdsForPayload(siteId, payload);
   if (tenantIds.length === 0) {
-    console.warn("[mindbody-webhook] rejected: unknown tenant", {
+    logAppWarn("mindbody_webhook", {
+      outcome: "unknown_tenant",
       siteId,
-      eventId: payload.eventId,
       hasReferenceId: Boolean(payload.referenceId),
     });
     return NextResponse.json(
@@ -120,10 +130,10 @@ export async function POST(request: NextRequest) {
     verified += 1;
 
     if (!shouldCaptureMindbodyWebhook(siteId, payload)) {
-      console.info("[mindbody-webhook] ignored: not allowlisted", {
+      logAppInfo("mindbody_webhook", {
+        outcome: "not_allowlisted",
         siteId,
         eventId,
-        clientId: extractMindbodyWebhookClientId(payload),
       });
       continue;
     }
@@ -140,10 +150,9 @@ export async function POST(request: NextRequest) {
   }
 
   if (verified === 0) {
-    console.warn("[mindbody-webhook] rejected: invalid signature", {
+    logAppWarn("mindbody_webhook", {
+      outcome: "invalid_signature",
       siteId,
-      eventId: payload.eventId,
-      messageId: payload.messageId,
       tenantCount: tenantIds.length,
     });
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });

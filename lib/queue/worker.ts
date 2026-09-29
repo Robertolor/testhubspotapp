@@ -1,13 +1,10 @@
 import { getSupabase } from "@/lib/db/client";
-import { isBillingEnforcementEnabled } from "@/lib/billing/config";
-import {
-  evaluateEntitlement,
-  loadTenantBillingSnapshot,
-} from "@/lib/billing/entitlement";
+import { evaluateTenantRunnable } from "@/lib/billing/runnable";
 import type { WebhookSource } from "@/lib/db/types";
 import type { QueueMessage } from "@/lib/queue/message";
 import { processWebhookDelivery, runBackfill } from "@/lib/sync/processor";
 import { runTestSync } from "@/lib/sync/test-sync";
+import { decryptWebhookPayload } from "@/lib/crypto/payload";
 
 type DeliveryRow = {
   id: string;
@@ -20,21 +17,11 @@ type DeliveryRow = {
 export class PermanentJobError extends Error {}
 
 async function assertTenantRunnable(tenantId: string): Promise<"ok" | "skip"> {
-  const snapshot = await loadTenantBillingSnapshot(tenantId);
-  if (!snapshot) {
+  const runnable = await evaluateTenantRunnable(tenantId);
+  if (runnable === "missing") {
     throw new PermanentJobError(`Tenant not found: ${tenantId}`);
   }
-  if (snapshot.tenantStatus === "suspended") {
-    return "skip";
-  }
-  const entitlement = evaluateEntitlement({
-    subscriptionStatus: snapshot.subscriptionStatus,
-    enforcement: isBillingEnforcementEnabled(),
-  });
-  if (!entitlement.entitled) {
-    return "skip";
-  }
-  return "ok";
+  return runnable;
 }
 
 async function loadDelivery(
@@ -107,7 +94,7 @@ export async function processQueueMessage(
         tenantId: message.tenantId,
         source: delivery.source,
         deliveryId: delivery.id,
-        payload: delivery.payload,
+        payload: decryptWebhookPayload(delivery.payload),
       });
       return;
     }

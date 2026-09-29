@@ -1,3 +1,4 @@
+import { encryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount, SyncSettings } from "@/lib/db/types";
 import {
@@ -248,8 +249,9 @@ async function resolvePendingDealContactAssociations(
         .from("pending_deal_contact_links")
         .update({
           attempts,
-          last_error:
-            error instanceof Error ? error.message : "Association retry failed",
+          last_error: encryptStoredText(
+            error instanceof Error ? error.message : "Association retry failed"
+          ),
           next_attempt_at: nextAttempt,
           updated_at: new Date().toISOString(),
         })

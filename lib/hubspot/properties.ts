@@ -205,7 +205,7 @@ async function ensureProperty(
     if (text.includes("already exists")) return;
     // Soft-fail: one bad custom property must not abort the whole sync run.
     console.warn(
-      `[hubspot] Failed to create property ${objectType}.${prop.name}: ${text}`
+      `[hubspot] Failed to create property ${objectType}.${prop.name}: ${res.status}`
     );
   }
 }
@@ -270,8 +270,7 @@ async function ensureDealSourceOptions(accessToken: string): Promise<void> {
   );
   if (!patchRes.ok) {
     console.warn(
-      "[hubspot] Failed to update deal_source options:",
-      await patchRes.text()
+      `[hubspot] Failed to update deal_source options: ${patchRes.status}`
     );
   }
 }

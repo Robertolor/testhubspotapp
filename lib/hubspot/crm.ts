@@ -365,9 +365,9 @@ export async function searchDealByMindbodyId(
   });
 
   if (!res.ok) {
-    const body = await res.text();
+    await res.text();
     console.warn(
-      `[hubspot] deal search failed for ${propertyName}=${value}: ${res.status} ${body}`
+      `[hubspot] deal search failed for ${propertyName}: ${res.status}`
     );
     return null;
   }

@@ -32,6 +32,8 @@ import {
   recordOnOrAfterCutoff,
 } from "@/lib/sync/cutoff";
 import type { SyncDealResult } from "@/lib/sync/deals";
+import { REDACTED_WEBHOOK_PAYLOAD } from "@/lib/crypto/payload";
+import { encryptStoredText } from "@/lib/crypto/stored-text";
 
 async function logDealSyncWarnings(
   runId: string,
@@ -85,7 +87,10 @@ export async function processWebhookDelivery(
         .from("webhook_deliveries")
         .update({
           status: "skipped",
-          error_message: lockdownSkipMessage(mindbodyAccount.site_id),
+          error_message: encryptStoredText(
+            lockdownSkipMessage(mindbodyAccount.site_id)
+          ),
+          payload: REDACTED_WEBHOOK_PAYLOAD,
           processed_at: new Date().toISOString(),
         })
         .eq("id", deliveryId);
@@ -149,6 +154,7 @@ export async function processWebhookDelivery(
       processed++;
     }
 
+    const processedOk = !(failed > 0 && processed === 0);
     await completeSyncRun(
       runId,
       failed > 0 ? (processed > 0 ? "partial" : "failed") : "completed",
@@ -159,8 +165,9 @@ export async function processWebhookDelivery(
     await getSupabase()
       .from("webhook_deliveries")
       .update({
-        status: failed > 0 && processed === 0 ? "failed" : "processed",
+        status: processedOk ? "processed" : "failed",
         processed_at: new Date().toISOString(),
+        ...(processedOk ? { payload: REDACTED_WEBHOOK_PAYLOAD } : {}),
       })
       .eq("id", deliveryId);
   } catch (e) {
@@ -169,7 +176,9 @@ export async function processWebhookDelivery(
       .from("webhook_deliveries")
       .update({
         status: "failed",
-        error_message: e instanceof Error ? e.message : "Processing failed",
+        error_message: encryptStoredText(
+          e instanceof Error ? e.message : "Processing failed"
+        ),
         processed_at: new Date().toISOString(),
       })
       .eq("id", deliveryId);

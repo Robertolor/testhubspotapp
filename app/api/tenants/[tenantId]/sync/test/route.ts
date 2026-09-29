@@ -7,8 +7,9 @@ import {
   requireMindbodySyncNotLockedDown,
 } from "@/lib/mindbody/require";
 import { dispatchTestSync } from "@/lib/queue/dispatch";
+import { parseSyncEntityType } from "@/lib/sync/entity-type";
 import { TEST_SYNC_RECORD_LIMIT } from "@/lib/sync/test-sync";
-import type { EntityType } from "@/lib/db/types";
+import { logAppError } from "@/lib/log/safe";
 
 /** Deal test sync can exceed 60s (sales + line items + appointments). */
 export const maxDuration = 300;
@@ -33,8 +34,14 @@ export async function POST(
     const locked = await requireMindbodySyncNotLockedDown(tenantId);
     if (locked) return locked;
 
-    const body = (await request.json()) as { entityType?: EntityType };
-    const entityType = body.entityType ?? "contact";
+    const body = (await request.json()) as { entityType?: unknown };
+    const entityType = parseSyncEntityType(body.entityType);
+    if (!entityType) {
+      return NextResponse.json(
+        { error: "entityType must be contact, deal, or line_item" },
+        { status: 400 }
+      );
+    }
 
     runInBackground(dispatchTestSync(tenantId, entityType));
 
@@ -43,7 +50,7 @@ export async function POST(
       message: `Started a small ${entityType} sync (up to ${TEST_SYNC_RECORD_LIMIT} records). Check Reports for progress.`,
     });
   } catch (e) {
-    console.error("[test-sync] route error:", e);
+    logAppError("test_sync_route", e);
     return NextResponse.json(
       {
         error:

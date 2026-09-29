@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secrets";
+import { decryptStoredText, encryptStoredText } from "@/lib/crypto/stored-text";
 import { getSession } from "@/lib/auth/session";
+import { logAppError, logAppWarn } from "@/lib/log/safe";
 import { getSupabase } from "@/lib/db/client";
 import {
   getMindbodyAccountByTenant,
@@ -90,7 +92,7 @@ export async function GET(
       ? {
           siteId: mindbody.site_id,
           configured: true,
-          staffUsername: mindbody.staff_username ?? undefined,
+          staffUsername: decryptStoredText(mindbody.staff_username) ?? undefined,
           staffConfigured: Boolean(mindbody.staff_username),
           staffPasswordConfigured: Boolean(mindbody.staff_password_encrypted),
           webhookSubscription: webhookStatus,
@@ -99,7 +101,7 @@ export async function GET(
     hubspot: hubspot
       ? {
           portalId: hubspot.portal_id,
-          hubDomain: hubspot.hub_domain,
+          hubDomain: decryptStoredText(hubspot.hub_domain),
         }
       : null,
     fieldMappings: mappings ?? [],
@@ -306,7 +308,7 @@ export async function PUT(
       tenant_id: tenantId,
       site_id: siteId,
       api_key_encrypted: encryptSecret(apiKey),
-      staff_username: staffUsername,
+      staff_username: encryptStoredText(staffUsername),
       staff_password_encrypted: encryptSecret(staffPassword),
       updated_at: new Date().toISOString(),
     };
@@ -341,7 +343,7 @@ export async function PUT(
         );
         await storeMindbodyUserToken(tenantId, tokenResponse);
       } catch (e) {
-        console.warn("Mindbody token storage:", e);
+        logAppWarn("settings", { outcome: "mindbody_token_storage", message: e instanceof Error ? e.message : "token storage failed" });
       }
     }
 
@@ -350,7 +352,7 @@ export async function PUT(
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Mindbody webhook subscription failed";
-      console.warn("Mindbody webhook subscription:", e);
+      logAppWarn("settings", { outcome: "mindbody_webhook_subscribe" });
       webhookSubscriptionWarning = message;
     }
     }
@@ -364,7 +366,7 @@ export async function PUT(
     } catch (e) {
       const message =
         e instanceof Error ? e.message : "Mindbody webhook subscription failed";
-      console.warn("Mindbody webhook subscription recovery:", e);
+      logAppWarn("settings", { outcome: "mindbody_webhook_recovery" });
       webhookSubscriptionWarning ??= message;
     }
   }
@@ -389,7 +391,7 @@ export async function PUT(
     webhookSubscription: await getMindbodyWebhookSubscriptionStatus(tenantId),
   });
   } catch (e) {
-    console.error("[settings] PUT failed:", e);
+    logAppError("settings", e);
     return NextResponse.json(
       {
         error:

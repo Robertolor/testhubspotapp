@@ -88,17 +88,17 @@ CRM. If HubSpot offers Fitness and Wellness or Operations, add those too.
 
 ## Shared data (HubSpot listing table)
 
-Engineering freeze for Ops. Do not advertise “full two-way sync.”
+Do not advertise “full two-way sync.” Contacts can sync both ways. Purchases/deals do not.
 
 The app requests HubSpot **read and write** on contacts, deals, and line items because 1.0 **writes into HubSpot**. HubSpot’s listing UI may label that as “to and from HubSpot.” Use this wording anyway:
 
 | App object | HubSpot object | 1.0 supported direction | Notes for the listing |
 |---|---|---|---|
-| Mindbody client | Contact | Mindbody → HubSpot | Validated (Test Sync). HubSpot read is used to match/update existing contacts. Settings still offer HubSpot → Mindbody; that path is **not** the 1.0 listing promise. |
-| Mindbody sale / contract / appointment / visit | Deal | Mindbody → HubSpot | Validated (Test Sync). HubSpot → Mindbody deals are **not implemented**. |
+| Mindbody client | Contact | Both ways when the portal saves **Both ways** | Mindbody → HubSpot and HubSpot → Mindbody use the same field-mapping table. Reverse skips read-only Mindbody fields (balance, ids, visit counts). HubSpot contacts with no Mindbody id are created in Mindbody only when direction allows it. |
+| Mindbody sale / contract / appointment / visit | Deal | Mindbody → HubSpot | Purchases stay source-of-truth in Mindbody. HubSpot deals do not create Mindbody POS sales. |
 | Mindbody sale line items | Line item | Mindbody → HubSpot | When Mindbody sends items. |
 
-If HubSpot forces a bi-directional Shared data row because of write scopes, keep the description above. Do not claim HubSpot → Mindbody for deals.
+If HubSpot forces a bi-directional Shared data row because of write scopes, keep the description above. Do not claim HubSpot → Mindbody for **deals**.
 
 ## Screenshots (you capture these)
 

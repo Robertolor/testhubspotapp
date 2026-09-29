@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { getStripe } from "@/lib/billing/stripe";
 import { getBillingSubscriptionRow } from "@/lib/billing/subscription";
 import { getAppUrl } from "@/lib/utils";
+import { logAppError } from "@/lib/log/safe";
 
 type PortalFlow = "default" | "cancel" | "payment_method";
 
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
     const portal = await stripe.billingPortal.sessions.create(params);
     return NextResponse.json({ url: portal.url });
   } catch (error) {
-    console.error("Stripe billing portal session failed:", error);
+    logAppError("billing_portal", error);
     if (params.flow_data) {
       const fallback = await stripe.billingPortal.sessions.create({
         customer: existing.stripe_customer_id,

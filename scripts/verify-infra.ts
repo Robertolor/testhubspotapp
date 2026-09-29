@@ -134,19 +134,37 @@ function runStaticChecks(): void {
   if (!workerTs.includes("PermanentJobError")) {
     fail("worker must define PermanentJobError for non-retryable jobs");
   }
-  if (!workerTs.includes('status === "suspended"') && !workerTs.includes('tenantStatus === "suspended"')) {
-    fail("worker must skip suspended tenants");
-  }
-  if (!workerTs.includes("evaluateEntitlement")) {
+  if (!workerTs.includes("evaluateTenantRunnable")) {
     fail("worker must skip tenants that are not billing-entitled");
   }
   ok("Worker drops unknown tenants and skips suspended/unentitled");
+
+  const runnableTs = readRepoFile("lib/billing/runnable.ts");
+  if (!runnableTs.includes('tenantStatus === "suspended"')) {
+    fail("runnable must skip suspended tenants");
+  }
+  if (!runnableTs.includes("evaluateEntitlement")) {
+    fail("runnable must apply billing entitlement");
+  }
+  ok("Inline and queue jobs share the tenant runnable gate");
 
   const proxy = readRepoFile("proxy.ts");
   if (!proxy.includes('"/api/webhooks"')) {
     fail("proxy must allow public webhook paths");
   }
   ok("Proxy exposes public OAuth and webhook routes");
+
+  const homeTs = readRepoFile("app/page.tsx");
+  if (!homeTs.includes("safeAppPath")) {
+    fail("home page redirect must use safeAppPath");
+  }
+  ok("Home page blocks off-site redirect");
+
+  const inngestRoute = readRepoFile("app/api/inngest/route.ts");
+  if (!inngestRoute.includes("INNGEST_SIGNING_KEY") || !inngestRoute.includes("404")) {
+    fail("Inngest route must 404 unless INNGEST_SIGNING_KEY is set");
+  }
+  ok("Unused Inngest HTTP surface is closed without a signing key");
 
   const oauthTs = readRepoFile("lib/hubspot/oauth.ts");
   if (oauthTs.includes("oauth/v1/")) {
@@ -184,6 +202,54 @@ function runStaticChecks(): void {
   }
   ok("Listing copy includes $150/month");
 
+  const hubspotWebhook = readRepoFile("app/api/webhooks/hubspot/route.ts");
+  if (!hubspotWebhook.includes("encryptWebhookPayload")) {
+    fail("HubSpot webhook route must encrypt payloads at rest");
+  }
+  if (!hubspotWebhook.includes("cancelStripeForPortal")) {
+    fail("HubSpot webhook must schedule Stripe cancel on uninstall");
+  }
+  const mindbodyWebhook = readRepoFile("app/api/webhooks/mindbody/route.ts");
+  if (!mindbodyWebhook.includes("encryptWebhookPayload")) {
+    fail("Mindbody webhook route must encrypt payloads at rest");
+  }
+  const processorTs = readRepoFile("lib/sync/processor.ts");
+  if (!processorTs.includes("REDACTED_WEBHOOK_PAYLOAD")) {
+    fail("processor must redact webhook payloads after successful processing");
+  }
+  ok("Webhook client payloads are encrypted at rest and redacted after processing");
+
+  const storedTextTs = readRepoFile("lib/crypto/stored-text.ts");
+  if (
+    !storedTextTs.includes("enc:v1:") ||
+    !storedTextTs.includes("encryptStoredText")
+  ) {
+    fail("Stored text helper must AES-encrypt remaining plaintext columns");
+  }
+  const settingsTs = readRepoFile("app/api/tenants/[tenantId]/settings/route.ts");
+  if (!settingsTs.includes("encryptStoredText(staffUsername)")) {
+    fail("Settings save must encrypt Mindbody staff username at rest");
+  }
+  const oauthCallbackTs = readRepoFile("app/api/oauth/hubspot/callback/route.ts");
+  if (!oauthCallbackTs.includes("encryptStoredText(tokenInfo.hub_domain)")) {
+    fail("HubSpot OAuth callback must encrypt hub domain at rest");
+  }
+  const runsTs = readRepoFile("lib/sync/runs.ts");
+  if (
+    !runsTs.includes("encryptStoredText(message") ||
+    !runsTs.includes("encryptStoredText(sourceId")
+  ) {
+    fail("sync_events must encrypt message and record ids at rest");
+  }
+  const billingSubTs = readRepoFile("lib/billing/subscription.ts");
+  if (!billingSubTs.includes("encryptStoredText(billingEmail)")) {
+    fail("Billing email must be encrypted at rest");
+  }
+  if (!processorTs.includes("encryptStoredText(")) {
+    fail("processor must encrypt webhook error_message at rest");
+  }
+  ok("Remaining stored text columns are encrypted at rest");
+
   const stripeWebhook = readRepoFile("app/api/webhooks/stripe/route.ts");
   if (!stripeWebhook.includes("constructEvent")) {
     fail("Stripe webhook route must verify signatures");
@@ -194,16 +260,44 @@ function runStaticChecks(): void {
   if (!healthTs.includes('from("tenants")')) {
     fail("Health route must query Supabase so the project does not pause");
   }
+  if (!healthTs.includes("isProductionRuntime")) {
+    fail("Health route must reject anonymous GETs in production");
+  }
   const vercelJson = readRepoFile("vercel.json");
   if (!vercelJson.includes("/api/health") || !vercelJson.includes("crons")) {
     fail("vercel.json must schedule a daily /api/health cron");
   }
+  if (!vercelJson.includes('"mitigate"')) {
+    fail("vercel.json must include a Firewall mitigate rule for /api/health");
+  }
   ok("Supabase keep-alive health cron is present");
 
-  const hubspotWebhook = readRepoFile("app/api/webhooks/hubspot/route.ts");
-  if (!hubspotWebhook.includes("cancelStripeForPortal")) {
-    fail("HubSpot webhook must schedule Stripe cancel on uninstall");
+  const rlsSql = readRepoFile(
+    "supabase/migrations/20260928140000_enable_rls_revoke_anon.sql"
+  );
+  if (!rlsSql.includes("ENABLE ROW LEVEL SECURITY") || !rlsSql.includes("REVOKE ALL")) {
+    fail("RLS migration must enable RLS and revoke anon/authenticated");
   }
+  ok("Supabase RLS migration revokes Data API access for anon");
+
+  const rateLimitTs = readRepoFile("lib/http/rate-limit.ts");
+  if (!rateLimitTs.includes("isRateLimited") || !rateLimitTs.includes("webhook")) {
+    fail("Application rate limits must cover webhooks and tenant APIs");
+  }
+  const proxyTs = readRepoFile("proxy.ts");
+  if (!proxyTs.includes("/api/billing/:path*")) {
+    fail("proxy must session-gate billing APIs");
+  }
+  const testLoggerTs = readRepoFile("lib/sync/test-logger.ts");
+  if (testLoggerTs.includes("JSON.stringify(detail)")) {
+    fail("Test sync logger must not print client payloads");
+  }
+  const webhookRegisterTs = readRepoFile("lib/hubspot/webhooks-register.ts");
+  if (webhookRegisterTs.includes("listed.body")) {
+    fail("HubSpot webhook register must not log response bodies");
+  }
+  ok("Tenant APIs are rate-limited and session-gated; logs omit payloads");
+
   ok("HubSpot uninstall notifies Stripe");
 
   const uninstallTs = readRepoFile("lib/billing/uninstall.ts");

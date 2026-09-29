@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { decryptStoredText, encryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 
 function unixToIso(value: number | null | undefined): string | null {
@@ -37,7 +38,7 @@ export async function upsertBillingFromSubscription(input: {
     updated_at: now,
   };
   if (billingEmail) {
-    row.billing_email = billingEmail;
+    row.billing_email = encryptStoredText(billingEmail);
   }
 
   const { error } = await getSupabase().from("billing_subscriptions").upsert(
@@ -73,7 +74,11 @@ export async function getBillingSubscriptionRow(tenantId: string): Promise<{
     .maybeSingle();
 
   if (error) throw error;
-  return data;
+  if (!data) return null;
+  return {
+    ...data,
+    billing_email: decryptStoredText(data.billing_email),
+  };
 }
 
 export async function findTenantIdForStripeSubscription(

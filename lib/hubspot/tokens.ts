@@ -1,4 +1,5 @@
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secrets";
+import { decryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type { HubspotAccount } from "@/lib/db/types";
 import { getHubspotTokenInfo, refreshHubspotToken } from "@/lib/hubspot/oauth";
@@ -13,7 +14,7 @@ export async function getHubspotAccountByPortal(
     .maybeSingle();
 
   if (error) throw error;
-  return data as HubspotAccount | null;
+  return data ? decodeHubspotAccount(data as HubspotAccount) : null;
 }
 
 export async function getHubspotAccountByTenant(
@@ -26,7 +27,14 @@ export async function getHubspotAccountByTenant(
     .maybeSingle();
 
   if (error) throw error;
-  return data as HubspotAccount | null;
+  return data ? decodeHubspotAccount(data as HubspotAccount) : null;
+}
+
+function decodeHubspotAccount(account: HubspotAccount): HubspotAccount {
+  return {
+    ...account,
+    hub_domain: decryptStoredText(account.hub_domain),
+  };
 }
 
 async function isAccessTokenActive(accessToken: string): Promise<boolean> {

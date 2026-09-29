@@ -1,3 +1,4 @@
+import { encryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type {
   HubspotAccount,
@@ -66,7 +67,7 @@ async function queuePendingDealContactAssociation(
       tenant_id: tenantId,
       deal_hubspot_id: dealId,
       mindbody_client_id: mindbodyClientId,
-      reason,
+      reason: encryptStoredText(reason),
       next_attempt_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { decryptSyncErrorRow } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import { reconcileStaleSyncRuns } from "@/lib/sync/runs";
 
@@ -41,5 +42,8 @@ export async function GET(
     .order("created_at", { ascending: false })
     .limit(50);
 
-  return NextResponse.json({ runs: runs ?? [], errors: errors ?? [] });
+  return NextResponse.json({
+    runs: runs ?? [],
+    errors: (errors ?? []).map(decryptSyncErrorRow),
+  });
 }

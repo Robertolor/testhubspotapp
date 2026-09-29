@@ -36,8 +36,10 @@ Set all of these on the **new** Vercel project. Do not enable `BILLING_ENFORCEME
 | `AWS_REGION` | `us-east-1` |
 | `AWS_ACCESS_KEY_ID` | IAM user `hubspot-sync-sbx-app-sender` (in `.env.local`) |
 | `AWS_SECRET_ACCESS_KEY` | Same user (in `.env.local`) |
-| `MINDBODY_LOCKDOWN_SITE_IDS` | Leave set while Grit City is capture-only |
-| `MINDBODY_LOCKDOWN_CLIENT_IDS` | Allowlisted Mindbody client ids |
+| `CRON_SECRET` | Required in Production. Vercel Cron still uses `x-vercel-cron`. |
+| `MINDBODY_LOCKDOWN_SITE_IDS` | Optional. Empty unless a site must stay capture-only |
+| `MINDBODY_LOCKDOWN_CLIENT_IDS` | Optional. Only with lockdown sites |
+| `MINDBODY_SYNC_ONLY_CLIENT_IDS` | Optional. Empty in company production (pin was test-only) |
 
 Lambda is updated with `.\infra\sam\deploy-sandbox.ps1`. It reads `.env.local` and uses `MINDBODY_WEBHOOK_APP_URL` (not localhost) as `NEXT_PUBLIC_APP_URL` on the worker.
 
@@ -58,3 +60,35 @@ Create a **new** public app in the company HubSpot developer account. Do not reu
 - Recreate Stripe TEST (then later LIVE) webhook on the new host
 - Point Mindbody Push subscriptions at the new host (saving Settings in the app does this)
 - Update listing URLs (privacy, terms, setup guide) to the company host
+
+## 5. Matthew security controls (company project)
+
+Application controls are in the repo (encryption, tenant session checks, webhook signatures, RLS migration, log redaction, in-app rate limits). These still need to be turned on in the company accounts:
+
+### Vercel Pro Firewall (then send the rule list to Matthew)
+
+Project → Firewall → New Rule. Do **not** challenge or deny HubSpot/Mindbody/Stripe webhook paths (`/api/webhooks/*`, `/webhooks/*`).
+
+1. Rate limit `POST /api/webhooks` and `/webhooks` — 600 requests / 60s / IP → 429.
+2. Rate limit `/api/tenants` — 120 / 60s / IP → 429.
+3. Rate limit `/api/oauth` and `/oauth` — 20 / 60s / IP → 429.
+4. Rate limit `/api/billing` — 30 / 60s / IP → 429.
+5. Keep Production and Preview as separate environments. Do not copy live Stripe keys onto the personal sandbox project.
+
+### Access (MFA and least privilege)
+
+- MFA on Vercel, Supabase, AWS, HubSpot developer, and Stripe for every admin.
+- No shared logins. One person, one account.
+- Vercel: fewest people who can deploy Production. Preview can be wider.
+- Supabase: service role key only in Vercel and Lambda env, never in the browser.
+- AWS: keep `hubspot-sync-sbx-app-sender` as SendMessage-only. Do not give that user console admin.
+- Review access when someone leaves the project.
+
+### Supabase RLS
+
+Run `supabase/migrations/20260928140000_enable_rls_revoke_anon.sql` in the SQL editor of the live project (`irgvmgaxmrvkckzeyehh` / `irgvmgaxmrvkckzeyehh.supabase.co`). The app keeps using the service role. RLS blocks `anon` / `authenticated` if those keys are ever exposed. Do not run this on unrelated personal Supabase projects.
+
+### Secret rotation on cutover
+
+Rotate `TOKEN_ENCRYPTION_KEY` only with a planned decrypt/re-encrypt; otherwise rotate `SESSION_SECRET`, HubSpot client secret, Stripe webhook secret, AWS sender keys, and `CRON_SECRET`.
+

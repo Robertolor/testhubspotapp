@@ -6,7 +6,7 @@ import {
   requireMindbodySyncNotLockedDown,
 } from "@/lib/mindbody/require";
 import { dispatchBackfill } from "@/lib/queue/dispatch";
-import type { EntityType } from "@/lib/db/types";
+import { parseSyncEntityType } from "@/lib/sync/entity-type";
 
 export async function POST(
   request: NextRequest,
@@ -27,8 +27,14 @@ export async function POST(
   const locked = await requireMindbodySyncNotLockedDown(tenantId);
   if (locked) return locked;
 
-  const body = (await request.json()) as { entityType?: EntityType };
-  const entityType = body.entityType ?? "contact";
+  const body = (await request.json()) as { entityType?: unknown };
+  const entityType = parseSyncEntityType(body.entityType);
+  if (!entityType) {
+    return NextResponse.json(
+      { error: "entityType must be contact, deal, or line_item" },
+      { status: 400 }
+    );
+  }
 
   await dispatchBackfill(tenantId, entityType);
 

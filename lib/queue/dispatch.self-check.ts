@@ -36,6 +36,14 @@ assert(
   "dispatchReplay must scope webhook_deliveries by tenant_id"
 );
 assert(
+  dispatchSource.includes("evaluateTenantRunnable"),
+  "dispatchProcessWebhook must share the worker billing/suspension gate"
+);
+assert(
+  dispatchSource.includes("decryptWebhookPayload"),
+  "dispatchReplay must decrypt stored webhook payloads"
+);
+assert(
   dispatchSource.includes("getQueueConfig().enabled"),
   "dispatch must branch on queue config for inline fallback"
 );

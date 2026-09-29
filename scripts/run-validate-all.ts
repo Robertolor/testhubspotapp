@@ -8,8 +8,12 @@ const npmScriptChecks = [
   "validate:queue",
   "validate:dispatch",
   "validate:oauth",
+  "validate:safe-path",
   "validate:billing",
   "validate:availability",
+  "validate:payload",
+  "validate:stored-text",
+  "validate:rate-limit",
   "validate:lockdown",
 ] as const;
 

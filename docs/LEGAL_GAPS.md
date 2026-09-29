@@ -29,7 +29,7 @@ Confirm legal names, regions, and DPA links. Do not invent extra vendors.
 | Stripe | Payments, Checkout, Customer Portal, invoices. We do not store PAN/CVC. |
 | Vercel | App hosting |
 | Supabase | Postgres tenant database |
-| AWS | Optional SQS/Lambda job queue when `SQS_QUEUE_URL` is set. Not required for 1.0. |
+| AWS | SQS + Lambda job queue when `SQS_QUEUE_URL` is set. In use for 1.0. |
 
 ## Gaps vs HubSpot Marketplace + Developer Policy
 
@@ -79,5 +79,5 @@ Privacy/terms should say: payments via Stripe; we do not store full card numbers
 ## What counsel can leave for later
 
 - Commercial Mindbody activation (no customer API keys) — 1.0.1. Until then, privacy must describe site API key + staff login.
-- Durable queue / AWS as a subprocessor only if production uses SQS.
-- Live Stripe keys, `BILLING_ENFORCEMENT=true` on production, and HubSpot listing submit — not until we say so.
+- Durable queue / AWS as a subprocessor — production uses SQS + Lambda; name AWS in privacy.
+- Live Stripe keys, `BILLING_ENFORCEMENT=true` on company production, and HubSpot listing submit — after the company domain and counsel sign-off (`docs/TEAM_1_0_NONDEV.md`).

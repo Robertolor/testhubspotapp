@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { decryptSyncEventRow } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 
 export async function GET(
@@ -31,5 +32,8 @@ export async function GET(
     .eq("sync_run_id", runId)
     .order("created_at", { ascending: true });
 
-  return NextResponse.json({ run, events: events ?? [] });
+  return NextResponse.json({
+    run,
+    events: (events ?? []).map(decryptSyncEventRow),
+  });
 }

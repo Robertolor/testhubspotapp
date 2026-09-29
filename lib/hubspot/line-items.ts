@@ -59,9 +59,9 @@ export async function searchLineItemByMindbodyKey(
   });
 
   if (!res.ok) {
-    const body = await res.text();
+    await res.text();
     console.warn(
-      `[hubspot] line item search failed for mindbody_line_item_key=${lineItemKey}: ${res.status} ${body}`
+      `[hubspot] line item search failed: ${res.status}`
     );
     return null;
   }

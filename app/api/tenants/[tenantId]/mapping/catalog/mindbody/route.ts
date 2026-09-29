@@ -13,6 +13,7 @@ import {
   parseMindbodyDealCatalogEntity,
 } from "@/lib/mindbody/deal-field-catalog";
 import { listMindbodyLineItemFields } from "@/lib/mindbody/line-item-field-catalog";
+import { logAppError } from "@/lib/log/safe";
 
 export async function GET(
   request: NextRequest,
@@ -89,7 +90,7 @@ export async function GET(
     const fields = await listMindbodyContactFields(mindbodyAccount);
     return NextResponse.json({ entity: contactEntity, fields });
   } catch (e) {
-    console.error("[mapping/catalog/mindbody]", e);
+    logAppError("mindbody_catalog", e);
     return NextResponse.json(
       {
         error:

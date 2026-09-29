@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
+import { decryptSyncEventRow } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import { reconcileStaleSyncRuns } from "@/lib/sync/runs";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -32,11 +33,13 @@ export default async function RunDetailPage({
 
   if (error || !run) notFound();
 
-  const { data: events } = await getSupabase()
+  const { data: eventRows } = await getSupabase()
     .from("sync_events")
     .select("*")
     .eq("sync_run_id", runId)
     .order("created_at", { ascending: true });
+
+  const events = (eventRows ?? []).map(decryptSyncEventRow);
 
   const { data: hubspot } = await getSupabase()
     .from("hubspot_accounts")

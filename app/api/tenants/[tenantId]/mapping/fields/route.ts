@@ -10,6 +10,7 @@ import {
   saveEntityFieldMappings,
 } from "@/lib/mapping/save-field-mappings";
 import { getFieldMappings, ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
+import { logAppError, logAppWarn } from "@/lib/log/safe";
 
 export async function GET(
   request: NextRequest,
@@ -60,7 +61,7 @@ export async function GET(
       mappings: rows.map(toFieldMappingItem),
     });
   } catch (e) {
-    console.error("[mapping/fields]", e);
+    logAppError("mapping_fields", e);
     return NextResponse.json(
       {
         error:
@@ -141,7 +142,7 @@ export async function PUT(
           );
         }
       } catch (error) {
-        console.warn("[mapping/fields] webhook subscribe after save:", error);
+        logAppWarn("mapping_fields", { outcome: "webhook_subscribe_after_save" });
       }
     }
     return NextResponse.json({
@@ -157,7 +158,7 @@ export async function PUT(
         { status: 400 }
       );
     }
-    console.error("[mapping/fields PUT]", e);
+    logAppError("mapping_fields_put", e);
     return NextResponse.json(
       {
         error: e instanceof Error ? e.message : "Failed to save field mappings",
