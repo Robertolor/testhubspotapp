@@ -41,6 +41,9 @@ infra/sam/samconfig.toml
 # vercel
 .vercel
 
+# HubSpot CLI credentials
+hubspot.config.yml
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
