@@ -3,7 +3,7 @@
  *
  * Usage:
  *   npx tsx scripts/verify-infra.ts --mode static
- *   npx tsx scripts/verify-infra.ts --mode urls --base-url https://testhubspotapp.vercel.app
+ *   npx tsx scripts/verify-infra.ts --mode urls --base-url https://syncformindbody.methoddata.com
  *   npx tsx scripts/verify-infra.ts --mode env
  *   npx tsx scripts/verify-infra.ts --mode aws --profile hubspot-sync-sbx
  *   npx tsx scripts/verify-infra.ts --mode all --profile hubspot-sync-sbx
@@ -33,9 +33,9 @@ const MARKETPLACE_ENV = [
   "STRIPE_PRICE_ID_MONTHLY",
 ] as const;
 
-const PUBLIC_PATHS = ["/", "/terms", "/privacy", "/setup-guide"] as const;
+const PUBLIC_PATHS = ["/", "/terms", "/privacy", "/dpa", "/setup-guide"] as const;
 
-const DEFAULT_BASE_URL = "https://testhubspotapp.vercel.app";
+const DEFAULT_BASE_URL = "https://syncformindbody.methoddata.com";
 const DEFAULT_STACK = "hubspot-sync-sbx";
 const DEFAULT_QUEUE_SUFFIX = "hubspot-sync-sbx-jobs";
 
