@@ -1,4 +1,4 @@
-# Mindbody Sync 1.0 — what the team still has to do
+# MethodData Sync For Mindbody 1.0 — what the team still has to do
 
 **Audience:** Method Data ops, legal, finance, HubSpot marketplace owner.  
 **Not this doc:** application feature work. Engineering freeze for 1.0 is in place except cutover/config.  
@@ -55,10 +55,10 @@ Do these in order. Stripe live and HubSpot submit are last.
 3. GDPR: lawful bases, international transfers (SCCs / DPF), EU/UK representative, user rights.
 4. CCPA/CPRA: California rights; “do not sell” in the statutory sense.
 5. Named subprocessors with legal names, regions, DPA links, and how we announce changes.
-6. Retention periods (not “reasonable”) for tokens, webhook payloads, sync logs, billing rows after uninstall.
-7. Deletion/export: what we delete on uninstall vs what Stripe/HubSpot keep; SLA if we promise one.
+6. Retention periods: done in Josh's v5 plus the deletion feature (Delete my data in Settings; automatic deletion 7 days after uninstall; email request within 30 days; 90-day backstop).
+7. Deletion/export: done (see 6). Support first response: three business days.
 8. Customer DPA URL or “available on request.”
-9. Security + incident notification + location of processing. We encrypt secrets at rest; that is not a full security section.
+9. Security + incident notification + location of processing: in Josh's v5 (Privacy §5, DPA §7, Annex 2–3). App runbook: `docs/INCIDENT_RESPONSE.md`.
 10. Children (B2B: not directed at children).
 11. Cookies: session cookie only today; no marketing pixels unless someone adds them.
 12. We do not request HubSpot sensitive-data scopes; privacy can say that.
@@ -99,7 +99,7 @@ Do these in order. Stripe live and HubSpot submit are last.
 
 ## 2. Domain
 
-Pick a production hostname (example shape: `https://mindbody.methoddata.com` or `https://sync.methoddata.com`). Then:
+Production hostname: `https://syncformindbody.methoddata.com`. Then:
 
 1. DNS at the registrar → Vercel.
 2. HTTPS (Vercel certificate).
@@ -132,7 +132,7 @@ Create a **new** public app in the **company** HubSpot developer account. Do not
 3. CRM webhooks: `https://<company-domain>/api/webhooks/hubspot`
 4. Put `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`, `HUBSPOT_APP_ID` on company Vercel.
 5. **Distribution → sign Acceptable Use Policy** (blocks listing if unsigned).
-6. Marketplace listing: paste `docs/LISTING.md` (name **Mindbody Sync**, tagline, descriptions, **$150/month** pricing, support email).
+6. Marketplace listing: paste `docs/LISTING.md` (name **MethodData Sync For Mindbody**, tagline, descriptions, **$150/month** pricing, support email).
 7. Screenshots (PNG, ~1280px+, **no real customer PII**): home/install, setup, settings, field mappings, Reports list, one completed run. App icon 800×800.
 8. HubSpot may ask for several real customer installs before or after review. Plan who those portals are **after** live billing is ready.
 9. Do **not** submit the listing until company domain, counsel legal, and Stripe **live** are in place.
@@ -181,13 +181,13 @@ Team needs to decide:
 3. After domain cutover, Lambda `NEXT_PUBLIC_APP_URL` / `MINDBODY_WEBHOOK_APP_URL` must be the company host (`infra/sam/deploy-sandbox.ps1` reads `.env.local`).
 4. Sender IAM user keys (`hubspot-sync-sbx-app-sender`) on Vercel: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=us-east-1`, `SQS_QUEUE_URL`.
 
-Supabase (`irgvmgaxmrvkckzeyehh` today): confirm it stays the production DB, paid plan / backups if we are going live, and that the keepalive job still runs so the project does not pause.
+Supabase production is MindBodyHS (`raaodxafbbqbwfwduhap`, Oregon, Free plan); `irgvmgaxmrvkckzeyehh` is the sandbox. Still to do: confirm migrations are applied, paid plan / backups if we are going live, and that the keepalive job runs so the project does not pause. See `docs/NEW_SUPABASE.md`.
 
 ---
 
 ## 8. Support, email, and people
 
-1. Who owns `integrations@methoddata.com` (mailbox + SLA)? HubSpot listing and in-app support use it.
+1. Who owns `integrations@methoddata.com`? HubSpot listing and in-app support use it. Promised first response: three business days (support hours still open in `lib/legal.ts`).
 2. Who is Marketplace listing owner (HubSpot developer account)?
 3. Who is Stripe live owner (finance)?
 4. Who is Vercel/DNS owner?
@@ -199,11 +199,11 @@ Supabase (`irgvmgaxmrvkckzeyehh` today): confirm it stays the production DB, pai
 ## 9. Easy to miss
 
 - [ ] Rotate OAuth, Stripe, token-encryption, and session secrets when leaving the personal sandbox.
-- [ ] HubSpot app uninstall vs in-app cancel (already: cancel at period end; uninstall stops sync; Stripe does not refund the open period).
+- [x] HubSpot app uninstall vs in-app cancel (cancel at period end; uninstall stops sync and deletes stored data after 7 days; Delete my data cancels immediately with no refund).
 - [ ] Test Sync is capped at 20 records; large historical backfill is not a listing promise.
 - [ ] Do not advertise “full two-way sync.” Contacts yes; purchases no.
 - [ ] No real customer PII in listing screenshots.
-- [ ] Status page / incident process if counsel promises one.
+- [ ] Status page if counsel promises one. Incident process: company plan (Google Doc) + `docs/INCIDENT_RESPONSE.md`; fill in contacts.
 - [ ] Insurance / DPA / HubSpot partner requirements if sales asks.
 - [ ] Apple/Google are irrelevant; this is HubSpot Marketplace only.
 - [ ] leftover `MINDBODY_LOCKDOWN_*` env is **not** required for 1.0. Delete it on company production if Grit City is not a tenant. Do not leave a live studio silently capture-only by accident.

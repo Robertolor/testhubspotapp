@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
     buildCheckoutSessionCreateParams({
       tenantId: session.tenantId,
       portalId: session.portalId,
+      appUrl: getAppUrl(),
       priceId: getStripePriceId(interval),
       trialDays: getBillingTrialDays(),
       includeTrial: shouldIncludeCheckoutTrial(existing?.status ?? null),

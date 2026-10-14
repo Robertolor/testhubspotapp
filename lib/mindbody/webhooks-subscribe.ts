@@ -129,6 +129,13 @@ async function deleteRemoteSubscriptionsForTenant(
   }
 }
 
+/** Data deletion: stop Mindbody sending webhooks for this tenant. */
+export async function removeMindbodyWebhookSubscriptions(
+  tenantId: string
+): Promise<void> {
+  await deleteRemoteSubscriptionsForTenant(tenantId, getMindbodyDeveloperApiKey());
+}
+
 export async function getMindbodyWebhookSubscriptionStatus(
   tenantId: string
 ): Promise<{

@@ -1,6 +1,6 @@
 # HubSpot Marketplace checklist (1.0)
 
-Public app: `https://testhubspotapp.vercel.app`  
+Public app: `https://syncformindbody.methoddata.com`  
 Listing notes: see [LISTING.md](./LISTING.md)
 
 ## Status legend
@@ -13,7 +13,7 @@ Listing notes: see [LISTING.md](./LISTING.md)
 ## HubSpot developer app
 
 - [x] **Done** — Public OAuth app exists; install works on staging
-- [x] **Done** — Redirect: `https://testhubspotapp.vercel.app/api/oauth/hubspot/callback`
+- [x] **Done** — Redirect: `https://syncformindbody.methoddata.com/api/oauth/hubspot/callback`
 - [x] **Done** — Scopes in `lib/hubspot/config.ts` (contacts/deals/line items + schemas)
 - [x] **Done** — OAuth token exchange/refresh/introspect use `/oauth/2026-03` (not v1)
 - [ ] **You** — Confirm `HUBSPOT_APP_ID` is set in Vercel Production
@@ -77,6 +77,7 @@ Listing notes: see [LISTING.md](./LISTING.md)
 ## After 1.0 (do not block listing)
 
 - Durable job queue (Inngest or equivalent)
+- WAF + API gateway (see `docs/INFRA_ACCEPTANCE.md`)
 - Mindbody commercial activation onboarding
 - Value-mapping UI (if still desired)
 - Live Stripe + billing enforcement

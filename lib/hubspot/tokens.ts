@@ -69,9 +69,25 @@ async function cancelBillingAfterHubspotUninstall(portalId: number): Promise<voi
   await cancelStripeForPortal(portalId);
 }
 
+async function markUninstalled(tenantId: string): Promise<void> {
+  try {
+    const { markTenantUninstalled } = await import("@/lib/tenant/delete");
+    await markTenantUninstalled(tenantId);
+  } catch (error) {
+    // Never block the uninstall path; the retention cron re-detects on its next probe.
+    const { logAppWarn, errorMessage } = await import("@/lib/log/safe");
+    logAppWarn("hubspot_uninstall", {
+      tenantId,
+      outcome: "mark_uninstalled_failed",
+      message: errorMessage(error),
+    });
+  }
+}
+
 /**
  * HubSpot has no app.uninstall webhook. A revoked OAuth token is uninstall:
- * schedule Stripe cancel at period/trial end so a quick reinstall can keep the plan.
+ * schedule Stripe cancel at period/trial end so a quick reinstall can keep the plan,
+ * and start the grace period after which the retention cron deletes stored data.
  */
 export async function getValidAccessToken(
   account: HubspotAccount
@@ -107,6 +123,7 @@ export async function getValidAccessToken(
     return tokens.access_token;
   } catch (error) {
     if (isRevokedHubspotRefresh(error)) {
+      await markUninstalled(account.tenant_id);
       await cancelBillingAfterHubspotUninstall(account.portal_id);
       throw new HubspotInstallRevokedError();
     }

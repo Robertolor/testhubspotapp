@@ -137,3 +137,7 @@ npm run verify:infra -- --mode all --profile hubspot-sync-sbx
 - Billing / usage events
 - Commercial Mindbody activation (no customer API keys)
 - FE/BE split on Vercel
+- **WAF + API gateway** (company security ask; not 1.0)
+  - App today is Vercel. Edge WAF = Vercel Firewall / WAF (or Cloudflare in front of `testhubspotapp.vercel.app`). That covers `/api/*` and webhooks.
+  - AWS **API Gateway + AWS WAF** belongs with the SQS/Lambda worker (and any APIs we later move off Vercel). Do not put API Gateway in front of the Next.js UI as the first step.
+  - When we do this: rate-limit public webhooks and `/api/oauth`, IP/bot rules, leave HubSpot/Mindbody/Stripe webhook paths allowlisted.

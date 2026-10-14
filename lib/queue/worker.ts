@@ -5,6 +5,8 @@ import type { QueueMessage } from "@/lib/queue/message";
 import { processWebhookDelivery, runBackfill } from "@/lib/sync/processor";
 import { runTestSync } from "@/lib/sync/test-sync";
 import { decryptWebhookPayload } from "@/lib/crypto/payload";
+import { isSyncPaused } from "@/lib/ops/switches";
+import { holdDelivery } from "@/lib/queue/hold";
 
 type DeliveryRow = {
   id: string;
@@ -51,6 +53,25 @@ async function loadDelivery(
 export async function processQueueMessage(
   message: QueueMessage
 ): Promise<void> {
+  if (isSyncPaused()) {
+    // Ack without work. Webhook rows are held for /api/cron/dispatch-held;
+    // backfill and test-sync jobs are dropped and can be started again.
+    if (message.jobType === "process_webhook" && message.deliveryId) {
+      await holdDelivery(message.tenantId, message.deliveryId);
+    }
+    console.log(
+      JSON.stringify({
+        level: "info",
+        msg: "queue_job_held_sync_paused",
+        tenantId: message.tenantId,
+        jobType: message.jobType,
+        deliveryId: message.deliveryId ?? null,
+        traceId: message.traceId,
+      })
+    );
+    return;
+  }
+
   const tenantState = await assertTenantRunnable(message.tenantId);
   if (tenantState === "skip") {
     console.log(

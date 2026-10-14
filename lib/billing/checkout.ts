@@ -16,10 +16,13 @@ export function buildCheckoutSessionCreateParams(input: {
   customerId?: string | null;
   successUrl: string;
   cancelUrl: string;
+  /** Deployment that created the subscription; see cancelOrphanedSubscription. */
+  appUrl: string;
 }): Stripe.Checkout.SessionCreateParams {
   const metadata = {
     tenant_id: input.tenantId,
     portal_id: String(input.portalId),
+    app_url: input.appUrl,
   };
 
   const params: Stripe.Checkout.SessionCreateParams = {

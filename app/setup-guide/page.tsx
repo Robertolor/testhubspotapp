@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { HUBSPOT_SCOPES } from "@/lib/hubspot/config";
+import { APP_NAME } from "@/lib/brand";
+import { SUPPORT_FIRST_RESPONSE } from "@/lib/legal";
 import { getSupportEmail } from "@/lib/support";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 
 export const metadata: Metadata = {
-  title: "Setup guide | Mindbody Sync",
-  description:
-    "Install and configure Mindbody Sync from the HubSpot Marketplace",
+  title: `Setup guide | ${APP_NAME}`,
+  description: `Install and configure ${APP_NAME} from the HubSpot Marketplace`,
 };
 
 const scopeList = HUBSPOT_SCOPES.split(" ").filter((s) => s !== "oauth");
@@ -27,7 +29,7 @@ export default function SetupGuidePage() {
           <p className="text-sm text-slate-500">Last updated: September 15, 2026</p>
           <p className="text-slate-600">
             This guide explains how to install, configure, use, disconnect, and
-            uninstall <strong>Mindbody Sync</strong> after installing
+            uninstall <strong>{APP_NAME}</strong> after installing
             it from the HubSpot Marketplace.
           </p>
         </header>
@@ -368,13 +370,25 @@ export default function SetupGuidePage() {
           </ol>
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <strong>Note:</strong> Disconnecting stops new syncs. Records already
-            created or updated in HubSpot remain in your portal. The app may
-            retain connection metadata and sync logs for troubleshooting until
-            you request deletion — see our{" "}
+            created or updated in HubSpot remain in your portal. The app keeps
+            your connection, mappings, and sync logs until you delete them — see
+            Delete your data below and our{" "}
             <Link href="/privacy" className="font-medium text-brand-ink hover:underline">
               Privacy Policy
             </Link>
             .
+          </p>
+          <h3 id="delete-data" className="pt-2 font-semibold text-slate-900">
+            Delete your data
+          </h3>
+          <p>
+            In <strong>Settings</strong>, use <strong>Delete my data</strong> at
+            the bottom of the page. After you confirm, the app immediately
+            deletes everything it stores for your portal: the Mindbody
+            connection (Site ID, API key, and staff login), field mappings,
+            settings, and sync history. Your subscription is canceled at once,
+            and any remaining trial or paid time is not refunded. Contacts,
+            deals, and line items already in HubSpot are not deleted.
           </p>
         </section>
 
@@ -385,9 +399,11 @@ export default function SetupGuidePage() {
           <p>
             To fully remove the integration from your HubSpot account, uninstall
             the app from HubSpot. This revokes OAuth access to your portal and
-            stops sync. Stripe keeps the current trial or paid period and does
-            not charge again after it ends. Reinstall the same portal before
-            that date to keep the same plan.
+            stops sync. Stripe does not charge again after the current trial or
+            paid period ends. The data the app stores for your portal is
+            deleted {UNINSTALL_GRACE_WORDS} after the uninstall is detected.
+            Reinstall the same portal before then to keep your settings and the
+            same plan.
           </p>
           <p>
             If you only want to stop paying and keep the app installed, cancel
@@ -400,7 +416,7 @@ export default function SetupGuidePage() {
               <strong>Integrations</strong> → <strong>Connected apps</strong>.
             </li>
             <li>
-              Find <strong>Mindbody Sync</strong> and choose{" "}
+              Find <strong>{APP_NAME}</strong> and choose{" "}
               <strong>Uninstall</strong>.
             </li>
           </ol>
@@ -420,9 +436,10 @@ export default function SetupGuidePage() {
             <strong>What happens when you uninstall:</strong> HubSpot access
             and sync stop. Stripe does not charge again after the current
             trial or paid period. Existing HubSpot contacts and deals are not
-            automatically deleted. To request deletion of data stored by the
-            app (tokens, Mindbody credentials, sync logs), contact support
-            after uninstalling.
+            deleted. The data stored by the app (tokens, Mindbody credentials,
+            mappings, sync logs) is deleted {UNINSTALL_GRACE_WORDS} after the
+            uninstall is detected. To delete it right away, use Delete my data
+            in Settings before uninstalling.
           </p>
         </section>
 
@@ -442,7 +459,10 @@ export default function SetupGuidePage() {
                 via the Support link in the site footer
               </span>
             )}
-            . See also Setup guide, Privacy, and Terms in the footer.
+            . Include your HubSpot portal ID and the approximate time of the
+            issue, and never send passwords, API keys, or tokens. We aim to send
+            a first response within {SUPPORT_FIRST_RESPONSE}. See also Privacy,
+            Terms, and DPA in the footer.
           </p>
         </section>
 

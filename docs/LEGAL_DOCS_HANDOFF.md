@@ -1,7 +1,9 @@
-# Mindbody Sync — legal & docs handoff
+# MethodData Sync For Mindbody — legal & docs handoff
+
+> **Superseded for the legal text (14 Oct 2026).** `/terms`, `/privacy`, and the new `/dpa` now carry Josh's v5 drafts. The engineering drafts quoted further down are history. For current status, edits awaiting Josh's sign-off, and open placeholders, see `docs/LEGAL_GAPS.md`.
 
 **For:** Josh / counsel, Nico, Mike, and anyone drafting HubSpot Marketplace copy.  
-**App:** Mindbody Sync (Method Data HubSpot marketplace app)  
+**App:** MethodData Sync For Mindbody (Method Data HubSpot marketplace app)  
 **Support:** integrations@methoddata.com  
 **Draft public URLs (sandbox, not company production):**  
 - Privacy: https://testhubspotapp.vercel.app/privacy  
@@ -130,7 +132,7 @@ HubSpot scopes requested (no sensitive-data scopes):
 
 ### Overview
 
-Mindbody Sync ("the App") is a HubSpot marketplace application that helps businesses synchronize contact and deal data between Mindbody and HubSpot. This policy describes what information we process when you install and use the App.
+MethodData Sync For Mindbody ("the App") is a HubSpot marketplace application that helps businesses synchronize contact and deal data between Mindbody and HubSpot. This policy describes what information we process when you install and use the App.
 
 ### Information we process
 
@@ -182,7 +184,7 @@ Privacy and support requests: integrations@methoddata.com
 
 ### Agreement
 
-These Terms of Service ("Terms") govern your access to and use of Mindbody Sync ("the App"), a software integration operated by MethodData ("we," "us," or "our"). By installing the App, connecting your accounts, or using any part of the service, you agree to these Terms and to our Privacy Policy, which is incorporated by reference.
+These Terms of Service ("Terms") govern your access to and use of MethodData Sync For Mindbody ("the App"), a software integration operated by MethodData ("we," "us," or "our"). By installing the App, connecting your accounts, or using any part of the service, you agree to these Terms and to our Privacy Policy, which is incorporated by reference.
 
 If you are using the App on behalf of a company or other organization, you represent that you have authority to bind that organization, and "you" refers to that organization.
 

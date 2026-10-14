@@ -6,6 +6,7 @@ import {
   requireMindbodySyncNotLockedDown,
 } from "@/lib/mindbody/require";
 import { dispatchBackfill } from "@/lib/queue/dispatch";
+import { requireSyncNotPaused } from "@/lib/ops/require";
 import { parseSyncEntityType } from "@/lib/sync/entity-type";
 
 export async function POST(
@@ -20,6 +21,9 @@ export async function POST(
 
   const denied = await requireBillingEntitlement(tenantId);
   if (denied) return denied;
+
+  const paused = requireSyncNotPaused();
+  if (paused) return paused;
 
   const mindbodyDenied = await requireMindbodyConfigured(tenantId);
   if (mindbodyDenied) return mindbodyDenied;

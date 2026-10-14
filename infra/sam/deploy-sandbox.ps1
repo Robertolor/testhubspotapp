@@ -33,6 +33,8 @@ $lockdownClients = Get-DotEnvValue $envFile "MINDBODY_LOCKDOWN_CLIENT_IDS"
 $syncOnlyClients = Get-DotEnvValue $envFile "MINDBODY_SYNC_ONLY_CLIENT_IDS"
 $billingEnforcement = Get-DotEnvValue $envFile "BILLING_ENFORCEMENT"
 if (-not $billingEnforcement) { $billingEnforcement = "false" }
+$syncPaused = Get-DotEnvValue $envFile "SYNC_PAUSED"
+if (-not $syncPaused) { $syncPaused = "false" }
 
 if (-not $supabaseUrl -or -not $supabaseKey -or -not $tokenKey -or -not $hsId -or -not $hsSecret -or -not $mbKey) {
   throw "Missing one of NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TOKEN_ENCRYPTION_KEY, HUBSPOT_CLIENT_ID, HUBSPOT_CLIENT_SECRET, MINDBODY_DEVELOPER_API_KEY in .env.local"
@@ -59,7 +61,8 @@ $overrides = @(
   "MindbodyLockdownSiteIds=$lockdownSites",
   "MindbodyLockdownClientIds=$lockdownClients",
   "MindbodySyncOnlyClientIds=$syncOnlyClients",
-  "BillingEnforcement=$billingEnforcement"
+  "BillingEnforcement=$billingEnforcement",
+  "SyncPaused=$syncPaused"
 ) -join " "
 
 Write-Host "Deploying stack $StackName to $Region (parameter values hidden)..."

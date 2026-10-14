@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth/session";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import {
   BillingCheckoutButtons,
   BillingPeriodEndButtons,
@@ -72,9 +73,11 @@ export default async function BillingPage({
         <p className="mt-1 text-slate-600">
           This HubSpot portal is billed through Stripe. Cancel here to keep
           access through the end of the current trial or paid period.
-          Uninstalling from HubSpot turns off sync; Stripe keeps the current
-          period and does not charge again after it ends. Install again before
-          that date to keep the same plan.
+          Uninstalling from HubSpot turns off sync, and Stripe does not charge
+          again after the current period. The app deletes your stored data{" "}
+          {UNINSTALL_GRACE_WORDS} after the uninstall; install again before then to keep
+          your settings and plan. Delete my data in Settings deletes it now and
+          cancels immediately.
         </p>
       </div>
 
@@ -128,7 +131,7 @@ export default async function BillingPage({
             then $150/month per HubSpot portal. A card is required. You will
             not be charged today. After 14 days Stripe charges the card unless
             you cancel. Uninstalling from HubSpot turns off sync; reinstall
-            before the period ends to keep this plan.
+            within {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
           </p>
         )}
 

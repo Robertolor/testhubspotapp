@@ -1,10 +1,10 @@
-"""Write the Mindbody Sync product Privacy Policy Word doc (same shape as the user guide)."""
+"""Write the MethodData Sync For Mindbody product Privacy Policy Word doc (same shape as the user guide)."""
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
-OUT = r"C:\Users\User\Downloads\Mindbody_Sync_Privacy_Policy.docx"
-OUT2 = r"C:\Users\User\Documents\testhubspotapp\docs\Mindbody_Sync_Privacy_Policy.docx"
+OUT = r"C:\Users\User\Downloads\MethodData_Sync_for_Mindbody_Privacy_Policy.docx"
+OUT2 = r"C:\Users\User\Documents\testhubspotapp\docs\MethodData_Sync_for_Mindbody_Privacy_Policy.docx"
 
 APP_URL = "https://testhubspotapp.vercel.app"
 SUPPORT = "integrations@methoddata.com"
@@ -72,7 +72,7 @@ def build():
     section.right_margin = Inches(1)
 
     t = doc.add_paragraph()
-    r = t.add_run("Mindbody Sync")
+    r = t.add_run("MethodData Sync For Mindbody")
     set_run_font(r, size=22, bold=True)
     t.paragraph_format.space_after = Pt(0)
 
@@ -90,7 +90,7 @@ def build():
         doc,
         ["Field", "Value"],
         [
-            ["App", "Mindbody Sync"],
+            ["App", "MethodData Sync For Mindbody"],
             ["Release", "1.0"],
             ["Provider", "Method Data"],
             ["Support", SUPPORT],
@@ -105,7 +105,7 @@ def build():
     add_heading_styled(doc, "1 Overview", 2)
     add_p(
         doc,
-        'Mindbody Sync ("the App") is a HubSpot marketplace application that helps businesses synchronize contact and deal data between Mindbody and HubSpot. This policy describes what information we process when you install and use the App.',
+        'MethodData Sync For Mindbody ("the App") is a HubSpot marketplace application that helps businesses synchronize contact and deal data between Mindbody and HubSpot. This policy describes what information we process when you install and use the App.',
     )
 
     add_heading_styled(doc, "2 Information we process", 2)

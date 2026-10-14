@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getSession } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/db/client";
 import { getTenantEntitlement } from "@/lib/billing/entitlement";
@@ -48,7 +49,7 @@ export default async function SetupPage() {
       ),
       title: "Start billing trial",
       detail:
-        "Add a card to start 14 days free. After that Stripe charges $150/month unless you cancel. Uninstalling from HubSpot turns off sync; reinstall before the period ends to keep this plan.",
+        `Add a card to start 14 days free. After that Stripe charges $150/month unless you cancel. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`,
     },
   ];
 

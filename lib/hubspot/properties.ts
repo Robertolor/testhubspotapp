@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/brand";
+
 const CONTACT_PROPERTIES = [
   {
     name: "mindbody_client_id",
@@ -169,15 +171,35 @@ async function ensurePropertyGroup(
       },
       body: JSON.stringify({
         name: "mindbody_sync",
-        label: "Mindbody Sync",
+        label: APP_NAME,
         displayOrder: -1,
       }),
     }
   );
-  if (!res.ok && res.status !== 409) {
-    const text = await res.text();
-    if (text.includes("already exists")) return;
+  if (res.ok) return;
+
+  const text = await res.text();
+  const alreadyExists = res.status === 409 || text.includes("already exists");
+  if (!alreadyExists) {
     throw new Error(`Failed to create HubSpot property group for ${objectType}: ${text}`);
+  }
+
+  const patch = await fetch(
+    `https://api.hubapi.com/crm/v3/properties/${objectType}/groups/mindbody_sync`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ label: APP_NAME }),
+    }
+  );
+  if (!patch.ok) {
+    const patchText = await patch.text();
+    throw new Error(
+      `Failed to rename HubSpot property group for ${objectType}: ${patchText}`
+    );
   }
 }
 

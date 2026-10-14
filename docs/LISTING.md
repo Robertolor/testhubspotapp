@@ -2,17 +2,17 @@
 
 Paste these fields into HubSpot. This is what a customer reads. Do not submit the listing until Stripe is in live mode.
 
-Public app: `https://testhubspotapp.vercel.app`  
-Privacy: `https://testhubspotapp.vercel.app/privacy`  
-Terms: `https://testhubspotapp.vercel.app/terms`  
-Setup guide: `https://testhubspotapp.vercel.app/setup-guide`  
-Billing: `https://testhubspotapp.vercel.app/billing`  
+Public app: `https://syncformindbody.methoddata.com`  
+Privacy: `https://syncformindbody.methoddata.com/privacy`  
+Terms: `https://syncformindbody.methoddata.com/terms`  
+Setup guide: `https://syncformindbody.methoddata.com/setup-guide`  
+Billing: `https://syncformindbody.methoddata.com/billing`  
 Support: `integrations@methoddata.com`
 
 ## App name
 
 ```text
-Mindbody Sync
+MethodData Sync For Mindbody
 ```
 
 ## Tagline
@@ -32,7 +32,7 @@ Sync Mindbody clients and sales with HubSpot contacts and deals.
 ## Full description
 
 ```text
-Mindbody Sync connects your Mindbody site to HubSpot so studio and wellness teams can keep CRM data current without spreadsheet exports.
+MethodData Sync For Mindbody connects your Mindbody site to HubSpot so studio and wellness teams can keep CRM data current without spreadsheet exports.
 
 Install from HubSpot, connect your Mindbody site, then start a 14 day trial on Billing. A card is required. You are not charged on day one. After the trial the plan is $150 per month per HubSpot portal.
 
@@ -59,7 +59,7 @@ Paid. $150 per month per HubSpot portal, billed in the app through Stripe.
 
 A card is required to start a 14 day trial. You are not charged today. After 14 days Stripe charges $150/month to the saved card unless you cancel. Card details are collected by Stripe Checkout, not by this app.
 
-Cancel in the app and you keep access until the end of the current trial or paid period. Uninstall from HubSpot and sync stops. Stripe keeps the current period and does not charge again after that period ends. Reinstall the same portal before that date to keep the same plan.
+Cancel in the app and you keep access until the end of the current trial or paid period. Uninstall from HubSpot and sync stops; Stripe does not charge again after the current period ends. The app deletes the data it stores for your portal 7 days after the uninstall. Delete my data in Settings deletes it right away and cancels immediately.
 
 Start billing from the Billing page after you install.
 ```
@@ -70,16 +70,18 @@ Start billing from the Billing page after you install.
 integrations@methoddata.com
 ```
 
+First response target: within three business days.
+
 ## Documentation URL
 
 ```text
-https://testhubspotapp.vercel.app/setup-guide
+https://syncformindbody.methoddata.com/setup-guide
 ```
 
 ## Privacy policy URL
 
 ```text
-https://testhubspotapp.vercel.app/privacy
+https://syncformindbody.methoddata.com/privacy
 ```
 
 ## Categories
@@ -104,7 +106,7 @@ If HubSpot forces a bi-directional Shared data row because of write scopes, keep
 
 Use a clean portal with demo data only. PNG, about 1280px wide or larger. No real customer names or emails.
 
-1. Home with Install with HubSpot (`https://testhubspotapp.vercel.app`)
+1. Home with Install with HubSpot (`https://syncformindbody.methoddata.com`)
 2. Setup after install
 3. Settings with Mindbody connected and sync options visible
 4. Field mappings
@@ -116,7 +118,7 @@ App icon: 800 by 800 if HubSpot does not already have one.
 ## Before you submit
 
 1. Sign Acceptable Use Policy on the HubSpot Distribution tab.
-2. Confirm the OAuth redirect is `https://testhubspotapp.vercel.app/api/oauth/hubspot/callback`.
+2. Confirm the OAuth redirect is `https://syncformindbody.methoddata.com/api/oauth/hubspot/callback`.
 3. Confirm `HUBSPOT_APP_ID` and `NEXT_PUBLIC_SUPPORT_EMAIL=integrations@methoddata.com` on Vercel Production.
 4. Switch Stripe to live keys before HubSpot reviewers install. Test mode Checkout is not ready for Marketplace review.
 5. HubSpot may also ask for several real customer installs. That can wait until you are ready for live billing.

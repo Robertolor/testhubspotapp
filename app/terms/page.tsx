@@ -1,317 +1,410 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  LegalLink,
+  LegalList,
+  LegalPage,
+  LegalSection,
+} from "@/components/legal/legal-page";
+import { BILLING_OFFER } from "@/lib/billing/offer";
+import { APP_NAME } from "@/lib/brand";
+import {
+  BUSINESS_ADDRESS,
+  LEGAL_OPERATOR,
+  SUPPORT_FIRST_RESPONSE,
+  SUPPORT_HOURS,
+  TERMS_EFFECTIVE_DATE,
+} from "@/lib/legal";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getSupportEmail } from "@/lib/support";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Mindbody Sync",
-  description:
-    "Terms of Service for the Mindbody Sync HubSpot marketplace app",
+  title: `Terms and Conditions | ${APP_NAME}`,
+  description: `Terms and Conditions for the ${APP_NAME} HubSpot marketplace app`,
 };
 
 export default function TermsPage() {
   const email = getSupportEmail();
+  const mail = <LegalLink href={`mailto:${email}`}>{email}</LegalLink>;
 
   return (
-    <div className="flex flex-1 bg-slate-50 px-6 py-12">
-      <article className="mx-auto max-w-2xl space-y-8 text-slate-700">
-        <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand-link">
-            Legal
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            Terms of Service
-          </h1>
-          <p className="text-sm text-slate-500">Last updated: September 15, 2026</p>
-        </header>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Agreement</h2>
-          <p>
-            These Terms of Service (&quot;Terms&quot;) govern your access to and
-            use of Mindbody Sync (&quot;the App&quot;), a software
-            integration operated by MethodData (&quot;we,&quot; &quot;us,&quot;
-            or &quot;our&quot;). By installing the App, connecting your accounts,
-            or using any part of the service, you agree to these Terms and to
-            our{" "}
-            <Link href="/privacy" className="font-medium text-brand-link hover:underline">
-              Privacy Policy
-            </Link>
-            , which is incorporated by reference.
-          </p>
-          <p>
-            If you are using the App on behalf of a company or other organization,
-            you represent that you have authority to bind that organization, and
-            &quot;you&quot; refers to that organization.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            What the App does
-          </h2>
-          <p>
-            The App helps businesses synchronize contact and deal data between
-            Mindbody and HubSpot according to the settings you configure. Features
-            may include OAuth-based HubSpot installation, Mindbody credential
-            connection, field and pipeline mappings, manual test sync, full sync,
-            webhook-driven updates, and sync reporting.
-          </p>
-          <p>
-            Available features, sync directions, and supported record types may
-            change over time. We may add, modify, or remove functionality with
-            reasonable notice when practicable.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Third-party services
-          </h2>
-          <p>
-            The App integrates with HubSpot and Mindbody. Those platforms are
-            operated by third parties and are subject to their own terms,
-            privacy policies, and acceptable use rules. We do not control
-            HubSpot or Mindbody and are not responsible for their availability,
-            API changes, rate limits, outages, or data handling.
-          </p>
-          <p>
-            HubSpot is a trademark of HubSpot, Inc. Mindbody is a trademark of
-            Mindbody, Inc. We are not affiliated with, sponsored by, or endorsed
-            by HubSpot or Mindbody. Your use of the App from the HubSpot
-            Marketplace is also subject to{" "}
-            <a
-              className="font-medium text-brand-link hover:underline"
-              href="https://legal.hubspot.com/marketplace-tou"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              HubSpot Marketplace Terms of Use
-            </a>
-            .
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Account access and authorization
-          </h2>
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              You authorize the App to access your HubSpot account through
-              HubSpot OAuth using the scopes shown during installation.
-            </li>
-            <li>
-              You are responsible for providing valid Mindbody credentials and
-              keeping them accurate and up to date.
-            </li>
-            <li>
-              You must have the rights and permissions needed to connect each
-              account and to sync the data you choose to sync.
-            </li>
-            <li>
-              You must not share dashboard access or attempt to access another
-              customer&apos;s tenant data.
-            </li>
-          </ul>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Acceptable use
-          </h2>
-          <p>You agree not to:</p>
-          <ul className="list-disc space-y-2 pl-5">
-            <li>Use the App in violation of applicable law or third-party terms</li>
-            <li>
-              Use the App for restricted industries or purposes prohibited by
-              HubSpot&apos;s acceptable use policies
-            </li>
-            <li>
-              Attempt to reverse engineer, disrupt, overload, or gain unauthorized
-              access to the App or related systems
-            </li>
-            <li>
-              Misrepresent your identity, submit false credentials, or use the
-              App to process data you do not have permission to use
-            </li>
-            <li>
-              Resell or sublicense the App except as expressly permitted in
-              writing by us
-            </li>
-          </ul>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Your data</h2>
-          <p>
-            As between you and us, you retain ownership of your business data,
-            including CRM and Mindbody records processed through the App. You
-            grant us a limited license to access, process, store, and transmit
-            that data solely to provide, secure, maintain, and improve the App
-            as described in our Privacy Policy.
-          </p>
-          <p>
-            You are responsible for the accuracy, quality, and legality of data
-            you sync and for obtaining any consents required under applicable
-            privacy laws.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Service availability and disclaimers
-          </h2>
-          <p>
-            The App is provided on an &quot;as is&quot; and &quot;as
-            available&quot; basis. We do not guarantee uninterrupted operation,
-            error-free sync, real-time delivery, or that synced data will always
-            match your source systems. Sync results depend on your configuration,
-            third-party API behavior, network conditions, and data quality.
-          </p>
-          <p>
-            To the fullest extent permitted by law, we disclaim all warranties,
-            whether express, implied, or statutory, including implied warranties
-            of merchantability, fitness for a particular purpose, and
-            non-infringement.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Pricing</h2>
-          <p>
-            The App is billed at USD $150 per month per HubSpot portal through
-            Stripe. A payment method is required to start a 14-day trial. After
-            the trial, Stripe charges the saved card unless you cancel in the
-            App or the current period ends after an uninstall.
-          </p>
-          <p>
-            If you cancel your subscription in the App, you keep access until
-            the end of the then-current trial or paid period. If you uninstall
-            the App from HubSpot, sync stops until you reinstall. Stripe keeps
-            the current period and does not charge again after that period
-            ends. Reinstalling the same portal before then continues the same
-            subscription.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Suspension and termination
-          </h2>
-          <p>
-            You may stop using the App at any time by uninstalling it from your
-            HubSpot account and removing Mindbody credentials in Settings.
-            Uninstalling from HubSpot turns off sync. Stripe keeps the current
-            trial or paid period and does not charge again after it ends.
-          </p>
-          <p>
-            We may suspend or terminate access if you violate these Terms, if
-            required by law, if a third-party integration becomes unavailable,
-            or to protect the security or integrity of the service.
-          </p>
-          <p>
-            Upon termination, we will stop processing new syncs. We may retain
-            certain data for a reasonable period for security, backup, billing,
-            and legal compliance, as described in our Privacy Policy. You may
-            contact support to request deletion of tenant data.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Limitation of liability
-          </h2>
-          <p>
-            To the fullest extent permitted by law, we will not be liable for
-            any indirect, incidental, special, consequential, or punitive
-            damages, or for lost profits, revenue, data, or business
-            opportunities, arising from or related to your use of the App.
-          </p>
-          <p>
-            Our total liability for any claim arising out of or relating to the
-            App or these Terms will not exceed the greater of (a) the amount you
-            paid us for the App in the twelve months before the claim, or (b)
-            one hundred U.S. dollars (USD $100).
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Indemnity</h2>
-          <p>
-            You will defend, indemnify, and hold us harmless from claims, damages,
-            losses, and expenses (including reasonable legal fees) arising from
-            your use of the App, your data, your violation of these Terms, or
-            your violation of applicable law or third-party rights.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Changes to these Terms
-          </h2>
-          <p>
-            We may update these Terms from time to time. When we do, we will
-            revise the &quot;Last updated&quot; date above. Material changes may
-            also be communicated through the App, by email, or on our website.
-            Continued use after changes become effective constitutes acceptance
-            of the updated Terms.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">General</h2>
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              These Terms, together with the Privacy Policy, are the entire
-              agreement between you and us regarding the App.
-            </li>
-            <li>
-              If any provision is found unenforceable, the remaining provisions
-              will remain in effect.
-            </li>
-            <li>
-              Our failure to enforce a provision is not a waiver of our right to
-              do so later.
-            </li>
-            <li>
-              These Terms are governed by the laws of the United States, without
-              regard to conflict-of-law rules, except where mandatory local law
-              applies.
-            </li>
-          </ul>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">Contact</h2>
-          <p>
-            Questions about these Terms:{" "}
-            {email ? (
-              <a
-                className="font-medium text-brand-link hover:underline"
-                href={`mailto:${email}`}
-              >
-                {email}
-              </a>
-            ) : (
-              <span className="font-medium text-slate-900">
-                use the Support link in the site footer
-              </span>
-            )}
-          </p>
-        </section>
-
-        <p className="border-t border-slate-200 pt-6 text-sm text-slate-500">
-          These Terms are provided for marketplace and customer use. They are not
-          legal advice. Have qualified counsel review them for your business and
-          jurisdiction before submission.
+    <LegalPage
+      title="Terms and Conditions"
+      dateLine={`Version 1.0 · Effective date ${TERMS_EFFECTIVE_DATE}`}
+    >
+      <LegalSection number="1" title="About these terms">
+        <p>
+          These Terms and Conditions (the &ldquo;Terms&rdquo;) govern your
+          access to and use of {APP_NAME} (the &ldquo;App&rdquo;), operated by{" "}
+          {LEGAL_OPERATOR} (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or
+          &ldquo;our&rdquo;), at {BUSINESS_ADDRESS}. &ldquo;You&rdquo; means the
+          business or organization using the App.
         </p>
-
-        <p className="text-sm">
-          <Link href="/" className="text-brand-link hover:underline">
-            ← Back to home
-          </Link>
+        <p>
+          By installing or using the App, or by accepting these Terms at Stripe
+          Checkout, you agree to them on behalf of your organization and confirm
+          that you have authority to do so. If you do not agree, do not install
+          or use the App. The App is offered for business use only, not for
+          personal, family, or household use.
         </p>
-      </article>
-    </div>
+      </LegalSection>
+
+      <LegalSection number="2" title="The service">
+        <p>
+          {APP_NAME} connects one Mindbody site to one HubSpot portal and
+          synchronizes supported records according to the record types, field
+          mappings, filters, and directions you select. The{" "}
+          <LegalLink href="/setup-guide">User Guide</LegalLink> describes setup,
+          supported functionality, sync directions, and limitations.
+        </p>
+        <p>
+          The App does not provide a complete two-way synchronization of all
+          data in either platform. It is not a backup or recovery service, and
+          synchronization is not guaranteed to be immediate.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="3" title="Your responsibilities">
+        <p>
+          You must maintain the HubSpot and Mindbody accounts, permissions, API
+          access, and credentials required to use the App. The App currently
+          requires a Mindbody Site ID, API key, and staff login with API access.
+        </p>
+        <p>
+          You authorize us to access and process information in the connected
+          accounts as needed to provide the configured service. You confirm that
+          you have the authority and rights to connect those accounts and
+          synchronize their records.
+        </p>
+        <p>
+          You are responsible for your mappings, filters, sync directions, and
+          destination pipelines, and for reviewing the results. Test a small
+          sample before a larger import or a two-way sync, and keep your own
+          backups or exports of important records. Protect your credentials, and
+          tell us promptly if you suspect unauthorized access.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="4" title="Acceptable use">
+        <p>
+          You must use the App lawfully and within the permissions of the
+          connected accounts. You must not:
+        </p>
+        <LegalList>
+          <li>
+            Access or synchronize information without authorization or infringe
+            another person&rsquo;s rights.
+          </li>
+          <li>
+            Interfere with the App, bypass security controls or usage
+            restrictions, or introduce malicious code.
+          </li>
+          <li>
+            Use the App to facilitate unlawful activity or violate applicable
+            HubSpot or Mindbody service terms.
+          </li>
+          <li>
+            Copy, reverse engineer, or build a competing product from the App,
+            except where the law does not allow this restriction.
+          </li>
+          <li>Resell access to the App without our written agreement.</li>
+        </LegalList>
+        <p>
+          The App is not designed for sensitive or regulated data, and it does
+          not request HubSpot sensitive-data scopes. Do not use the App to
+          synchronize protected health information, medical or treatment
+          records, payment card numbers, bank account details, or government
+          identification numbers. We are not a business associate under HIPAA
+          and do not sign business associate agreements for the App.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="5" title="Fees, cancellation, and refunds">
+        <p>
+          The subscription price is USD ${BILLING_OFFER.monthlyAmountUsd} per
+          month per HubSpot portal. A {BILLING_OFFER.trialDays}-day trial
+          requires a payment card entered through Stripe Checkout. You are not
+          charged on the first day of the trial. Unless you cancel before the
+          trial ends, the subscription becomes paid and the saved payment method
+          is charged.
+        </p>
+        <p>
+          The subscription renews monthly until canceled, and you authorize
+          recurring charges through Stripe. Prices exclude taxes. You are
+          responsible for any sales, use, value-added, or similar taxes on your
+          subscription, other than taxes on our income.
+        </p>
+        <p>
+          If a payment is not received within 10 days after the due date, we
+          may suspend synchronization and access until the account is paid. We
+          may change the price by giving at least 30 days&rsquo; notice to your
+          billing email. The new price applies from your next renewal after the
+          notice period.
+        </p>
+        <p>
+          Cancel through Billing in the App. Access continues until the end of
+          the current trial or paid period. Uninstalling the App from HubSpot
+          also cancels the subscription at the end of the current period.
+          Pausing synchronization does not cancel it. Using Delete my data in
+          Settings cancels the subscription immediately and ends any remaining
+          trial or paid period.
+        </p>
+        <p>
+          Payments are non-refundable. We do not give refunds or credits for
+          partial months or unused periods, including when you use Delete my
+          data, except where we charged you in error, where section 9 provides
+          for a refund, or where a refund is required by law. Report a billing
+          error to {mail} within 60 days of the charge.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="6" title="Customer data and privacy">
+        <p>
+          You retain your rights in the information you provide or authorize
+          the App to process (&ldquo;Customer Data&rdquo;). You grant us
+          permission to process Customer Data only as needed to deliver the
+          service, maintain its security, and meet applicable obligations. You
+          are responsible for the accuracy and lawfulness of Customer Data and
+          for any notices, consents, or other lawful grounds required for your
+          use of the App.
+        </p>
+        <p>
+          For personal information in Customer Data, you are the controller (or
+          &ldquo;business&rdquo;) and we act as your processor (or &ldquo;service
+          provider&rdquo;). Where data protection law requires a written
+          agreement between us, the{" "}
+          <LegalLink href="/dpa">Data Processing Addendum</LegalLink> applies and
+          forms part of these Terms. Our{" "}
+          <LegalLink href="/privacy">Privacy Policy</LegalLink> describes how we
+          handle personal information.
+        </p>
+        <p>
+          We maintain reasonable administrative, technical, and organizational
+          safeguards designed to protect Customer Data held by the App. If we
+          become aware of unauthorized access to it, we will notify you without
+          undue delay. We do not sell Customer Data or use it for advertising.
+          We may use information about how the App is used and performs, in
+          aggregated or de-identified form, to operate and improve our services.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="7" title="Third party platforms">
+        <p>
+          HubSpot, Mindbody, and Stripe are separate services governed by their
+          own terms, and you are responsible for your subscriptions with them.
+          We do not control those platforms. If HubSpot or Mindbody changes,
+          restricts, or ends our or your access to its platform or API, we may
+          change, suspend, or discontinue the affected features or the App, and
+          we are not liable for the resulting unavailability.
+        </p>
+        <p>
+          These Terms are between you and us. Mindbody and HubSpot are
+          trademarks of their respective owners. The App is an independent
+          product. It is not endorsed, sponsored, or supported by Mindbody or
+          HubSpot, and neither is a party to these Terms or responsible for the
+          App.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="8" title="Ownership">
+        <p>
+          We and our licensors retain ownership of the App, its software, and
+          documentation. During your trial or subscription, you may use the App
+          for your organization&rsquo;s business purposes in accordance with
+          these Terms. No ownership of the App transfers to you. If you send us
+          suggestions or feedback about the App, we may use them without
+          restriction or obligation to you.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="9" title="Support, service levels, and changes">
+        <p>
+          For assistance, contact {mail} with your HubSpot portal ID and the
+          approximate time of the issue. Do not send passwords, API keys, or
+          tokens by email. Support is available {SUPPORT_HOURS}. We aim to give
+          an initial response within {SUPPORT_FIRST_RESPONSE}.
+        </p>
+        <p>
+          We use commercially reasonable efforts to keep the App available and
+          to process synchronization promptly. This excludes maintenance and
+          events outside our reasonable control, including outages or changes at
+          HubSpot, Mindbody, Stripe, or our hosting providers. This is our
+          entire service level commitment. We do not offer service credits. If
+          you are not satisfied with the App&rsquo;s availability, your remedy
+          is to cancel under section 5.
+        </p>
+        <p>
+          We may update or change the App from time to time. If we materially
+          reduce its core functionality or decide to discontinue it, we will
+          give at least 30 days&rsquo; notice by email where practicable. If we
+          discontinue the App, we will refund any fees you prepaid for the
+          period after the discontinuation date.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="10" title="Suspension and termination">
+        <p>
+          We may suspend access where reasonably necessary to address a
+          security threat, unlawful use, non-payment under section 5, or a
+          material breach of these Terms. Where practicable and lawful, we will
+          explain the reason and the steps needed to restore access.
+        </p>
+        <p>
+          You may cancel at any time under section 5. We may terminate these
+          Terms and your access if you materially breach them and do not fix the
+          breach within 10 days after we notify you. We may terminate
+          immediately where the breach cannot be fixed, involves unlawful use, or
+          puts the security of the App or another customer at risk. We may also
+          terminate for any reason by giving you 30 days&rsquo; notice.
+        </p>
+        <p>
+          Your right to use the App ends on termination. You remain responsible
+          for fees due before termination, and termination does not entitle you
+          to a refund except as stated in sections 5 and 9. Uninstalling the App
+          disconnects the HubSpot account and stops synchronization. It does not
+          reverse prior synchronization or delete records already in HubSpot or
+          Mindbody. We delete the information held by the App {UNINSTALL_GRACE_WORDS} after
+          we detect the uninstall. You can also delete it at any time with
+          Delete my data in Settings, which deletes it immediately.
+        </p>
+        <p>
+          You can also ask us to export or delete information held by the App by
+          emailing {mail}. We delete Customer Data held by the App within 30
+          days after you ask, and in any case within 90 days after termination,
+          except where the law requires us to keep it. Export requests must be
+          made before the information is deleted as described in this section.
+          Sections 6, 8, and 10 through 15 continue to apply after termination.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="11" title="Warranty disclaimer">
+        <p>
+          THE APP IS PROVIDED &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE.&rdquo;
+          TO THE FULLEST EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES,
+          WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING IMPLIED WARRANTIES OF
+          MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND
+          NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE APP WILL BE UNINTERRUPTED,
+          TIMELY, SECURE, OR ERROR-FREE, THAT EVERY RECORD WILL SYNCHRONIZE
+          COMPLETELY OR ACCURATELY, OR THAT THE APP WILL REMAIN COMPATIBLE WITH
+          HUBSPOT OR MINDBODY.
+        </p>
+        <p>
+          You are responsible for reviewing synchronization results and for the
+          decisions you make based on synchronized data.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="12" title="Limitation of liability">
+        <p>
+          TO THE FULLEST EXTENT PERMITTED BY LAW, WE WILL NOT BE LIABLE FOR ANY
+          INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE
+          DAMAGES, FOR ANY LOSS OF PROFITS, REVENUE, BUSINESS, GOODWILL, OR DATA,
+          OR FOR ANY CORRUPTION, DUPLICATION, OR OVERWRITING OF RECORDS IN A
+          CONNECTED PLATFORM, HOWEVER CAUSED AND UNDER ANY THEORY OF LIABILITY,
+          EVEN IF WE HAVE BEEN TOLD THAT THE LOSS WAS POSSIBLE.
+        </p>
+        <p>
+          OUR TOTAL LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THE
+          APP OR THESE TERMS WILL NOT EXCEED THE GREATER OF (A) THE FEES YOU PAID
+          US FOR THE APP IN THE 12 MONTHS BEFORE THE EVENT GIVING RISE TO THE
+          CLAIM AND (B) USD ${BILLING_OFFER.monthlyAmountUsd}.
+        </p>
+        <p>
+          These limits apply to all claims together, whether in contract, tort
+          (including negligence), or any other theory, and they apply even if a
+          remedy fails of its essential purpose. They do not limit your
+          obligation to pay fees or your obligations under section 13. Nothing
+          in these Terms excludes or limits a warranty or liability that cannot
+          lawfully be excluded or limited.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="13" title="Indemnification">
+        <p>
+          You will defend, indemnify, and hold harmless us and our owners,
+          officers, employees, and contractors from any third party claim,
+          demand, or regulatory action, and from the resulting damages, fines,
+          costs, and reasonable attorneys&rsquo; fees, arising out of:
+        </p>
+        <LegalList>
+          <li>
+            Customer Data, including any claim that its collection,
+            synchronization, or use violates a law or a person&rsquo;s rights.
+          </li>
+          <li>
+            Your configuration or use of the App, including your mappings,
+            filters, and sync directions.
+          </li>
+          <li>
+            Your failure to give any notice or obtain any consent or permission
+            required for your use of the App.
+          </li>
+          <li>
+            Your breach of these Terms or of your agreements with HubSpot,
+            Mindbody, or Stripe.
+          </li>
+        </LegalList>
+        <p>
+          We will notify you of the claim promptly and may take part in the
+          defense with our own counsel at our own expense. You may not settle a
+          claim in a way that imposes an obligation on us without our written
+          consent.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="14" title="Governing law and disputes">
+        <p>
+          These Terms are governed by the laws of the State of Maryland, without
+          regard to its conflict of laws rules. The state and federal courts
+          located in Baltimore, Maryland have exclusive jurisdiction over any
+          dispute relating to the App or these Terms, and each party consents to
+          the jurisdiction of those courts.
+        </p>
+        <p>
+          Before starting formal proceedings, contact {mail} and give us 30 days
+          to try to resolve the concern. This does not prevent either party from
+          seeking urgent injunctive relief. To the extent the law permits, any
+          claim relating to the App or these Terms must be brought within one
+          year after the claim arises.
+        </p>
+      </LegalSection>
+
+      <LegalSection number="15" title="General terms and contact">
+        <p>
+          <strong className="text-slate-900">Changes.</strong> We may update
+          these Terms. For material changes, we will give at least 30
+          days&rsquo; notice to your billing email or in the App. Using the App
+          after the effective date means you accept the updated Terms. If you do
+          not agree, cancel before they take effect.
+        </p>
+        <p>
+          <strong className="text-slate-900">Entire agreement.</strong> These
+          Terms, the Privacy Policy, and the Data Processing Addendum are the
+          entire agreement between us about the App. If they conflict on a data
+          protection matter, the Data Processing Addendum prevails. Otherwise
+          these Terms prevail.
+        </p>
+        <p>
+          <strong className="text-slate-900">Assignment.</strong> You may not
+          assign these Terms without our written consent. We may assign them to
+          an affiliate or to a successor in a merger, acquisition, or sale of the
+          App or of our business.
+        </p>
+        <p>
+          <strong className="text-slate-900">Other terms.</strong> Neither party
+          is liable for a delay or failure caused by events outside its
+          reasonable control, other than payment obligations. We may give
+          notices to your billing email or in the App. If a provision is
+          unenforceable, the rest continue to apply. A failure to enforce a
+          provision is not a waiver.
+        </p>
+        <p>
+          Operator: {LEGAL_OPERATOR}
+          <br />
+          Address: {BUSINESS_ADDRESS}
+          <br />
+          Support and notices: {mail}
+        </p>
+      </LegalSection>
+    </LegalPage>
   );
 }

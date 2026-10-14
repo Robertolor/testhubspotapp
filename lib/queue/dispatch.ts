@@ -2,6 +2,9 @@ import type { EntityType, WebhookSource } from "@/lib/db/types";
 import { getQueueConfig } from "@/lib/queue/config";
 import { enqueueJob } from "@/lib/queue/sqs";
 import { evaluateTenantRunnable } from "@/lib/billing/runnable";
+import { isSyncPaused, SyncPausedError } from "@/lib/ops/switches";
+import { logAppInfo } from "@/lib/log/safe";
+import { holdDelivery } from "@/lib/queue/hold";
 
 /**
  * Enqueue work for a tenant. When SQS_QUEUE_URL is set, send a tenant-stamped
@@ -13,6 +16,17 @@ export async function dispatchProcessWebhook(data: {
   deliveryId: string;
   payload: unknown;
 }): Promise<void> {
+  if (isSyncPaused()) {
+    // Held as "received"; /api/cron/dispatch-held sends it after resume.
+    await holdDelivery(data.tenantId, data.deliveryId);
+    logAppInfo("dispatch", {
+      outcome: "held_sync_paused",
+      tenantId: data.tenantId,
+      deliveryId: data.deliveryId,
+    });
+    return;
+  }
+
   const runnable = await evaluateTenantRunnable(data.tenantId);
   if (runnable !== "ok") {
     return;
@@ -40,6 +54,7 @@ export async function dispatchBackfill(
   tenantId: string,
   entityType: EntityType
 ): Promise<void> {
+  if (isSyncPaused()) throw new SyncPausedError();
   if (getQueueConfig().enabled) {
     await enqueueJob({
       tenantId,
@@ -57,6 +72,7 @@ export async function dispatchTestSync(
   tenantId: string,
   entityType: EntityType
 ): Promise<void> {
+  if (isSyncPaused()) throw new SyncPausedError();
   if (getQueueConfig().enabled) {
     await enqueueJob({
       tenantId,
@@ -74,6 +90,7 @@ export async function dispatchReplay(
   tenantId: string,
   deliveryId: string
 ): Promise<void> {
+  if (isSyncPaused()) throw new SyncPausedError();
   const { getSupabase } = await import("@/lib/db/client");
   const { data: delivery, error } = await getSupabase()
     .from("webhook_deliveries")

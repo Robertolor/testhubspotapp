@@ -1,6 +1,8 @@
+import { APP_NAME } from "@/lib/brand";
+
 /** Published commercial offer. Stripe TEST/live Price must match this amount. */
 export const BILLING_OFFER = {
-  productName: "Mindbody Sync",
+  productName: APP_NAME,
   monthlyAmountUsd: 150,
   monthlyAmountCents: 15_000,
   currency: "usd",

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { dispatchReplay } from "@/lib/queue/dispatch";
+import { requireSyncNotPaused } from "@/lib/ops/require";
 
 export async function POST(
   request: NextRequest,
@@ -11,6 +12,9 @@ export async function POST(
   if (!session || session.tenantId !== tenantId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const paused = requireSyncNotPaused();
+  if (paused) return paused;
 
   const { deliveryId } = (await request.json()) as { deliveryId: string };
   if (!deliveryId) {

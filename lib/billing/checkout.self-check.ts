@@ -3,6 +3,7 @@ import {
   shouldIncludeCheckoutTrial,
 } from "./checkout";
 import { BILLING_OFFER } from "./offer";
+import { shouldCancelOrphanedSubscription } from "./webhook";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -27,6 +28,7 @@ const withTrial = buildCheckoutSessionCreateParams({
   includeTrial: true,
   successUrl: "https://example.com/billing?checkout=success",
   cancelUrl: "https://example.com/billing?checkout=canceled",
+  appUrl: "https://example.com",
 });
 
 assert(withTrial.mode === "subscription", "mode is subscription");
@@ -57,8 +59,26 @@ const returning = buildCheckoutSessionCreateParams({
   customerId: "cus_123",
   successUrl: "https://example.com/ok",
   cancelUrl: "https://example.com/cancel",
+  appUrl: "https://example.com",
 });
 assert(!returning.subscription_data?.trial_period_days, "no second trial");
 assert(returning.customer === "cus_123", "reuse Stripe customer");
+
+assert(
+  withTrial.subscription_data?.metadata?.app_url === "https://example.com",
+  "subscription records which deployment created it"
+);
+
+const app = "https://syncformindbody.methoddata.com";
+const orphan = (status: string, appUrl?: string) =>
+  shouldCancelOrphanedSubscription(
+    { status: status as "active", metadata: appUrl ? { app_url: appUrl } : {} },
+    app
+  );
+assert(orphan("trialing", app), "orphaned trial from this deployment is canceled");
+assert(orphan("active", `${app}/`), "trailing slash still matches");
+assert(!orphan("active", "https://testhubspotapp.vercel.app"), "another environment's subscription is left alone");
+assert(!orphan("active"), "subscriptions without app_url (created before this change) are left alone");
+assert(!orphan("canceled", app), "already canceled is not canceled again");
 
 console.log("billing checkout self-check passed");

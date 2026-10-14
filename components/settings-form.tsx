@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { BillingRequiredNotice } from "@/components/billing-required-notice";
+import { DeleteDataCard } from "@/components/delete-data-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import {
@@ -1031,6 +1032,8 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
           </p>
         ) : null}
       </details>
+
+      <DeleteDataCard tenantId={tenantId} />
     </div>
   );
 }

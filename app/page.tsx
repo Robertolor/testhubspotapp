@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getSession } from "@/lib/auth/session";
 import { safeAppPath } from "@/lib/auth/safe-path";
 import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/brand";
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; redirect?: string }>;
+  searchParams: Promise<{ error?: string; redirect?: string; deleted?: string }>;
 }) {
   const session = await getSession();
   const params = await searchParams;
@@ -22,7 +24,7 @@ export default async function HomePage({
           HubSpot Marketplace
         </p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-brand-ink">
-          Mindbody Sync
+          {APP_NAME}
         </h1>
         <p className="mt-4 text-lg text-brand-muted">
           Sync contacts and deals between Mindbody and HubSpot. Install via
@@ -31,11 +33,18 @@ export default async function HomePage({
           trial. A card is required; you are not charged on day one.
         </p>
 
-        {params.error === "uninstalled" ? (
+        {params.deleted === "1" ? (
           <p className="mt-4 rounded-md border border-brand-border bg-white px-4 py-3 text-sm text-brand-ink">
-            The app was uninstalled from HubSpot. Sync is off. If you still
-            have time left on this portal&apos;s plan, install again to keep
-            using it until that date.
+            Your data has been deleted and your subscription is canceled.
+            Records already in HubSpot were not changed. You can now uninstall
+            the app from HubSpot.
+          </p>
+        ) : params.error === "uninstalled" ? (
+          <p className="mt-4 rounded-md border border-brand-border bg-white px-4 py-3 text-sm text-brand-ink">
+            The app was uninstalled from HubSpot. Sync is off. The data this
+            app stores for your portal will be deleted {UNINSTALL_GRACE_WORDS}{" "}after the
+            uninstall. Install again before then to keep your settings and any
+            time left on this portal&apos;s plan.
           </p>
         ) : params.error ? (
           <p className="mt-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">

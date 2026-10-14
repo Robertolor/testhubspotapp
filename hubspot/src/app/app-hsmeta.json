@@ -2,13 +2,13 @@
   "uid": "mindbody-sync",
   "type": "app",
   "config": {
-    "name": "Mindbody Sync",
+    "name": "MethodData Sync For Mindbody",
     "description": "Sync Mindbody clients and sales with HubSpot contacts and deals.",
     "distribution": "marketplace",
     "auth": {
       "type": "oauth",
       "redirectUrls": [
-        "https://mindbody.methoddata.com/api/oauth/hubspot/callback",
+        "https://syncformindbody.methoddata.com/api/oauth/hubspot/callback",
         "http://localhost:3000/api/oauth/hubspot/callback"
       ],
       "requiredScopes": [
@@ -35,8 +35,8 @@
     },
     "support": {
       "supportEmail": "integrations@methoddata.com",
-      "documentationUrl": "https://mindbody.methoddata.com/setup-guide",
-      "supportUrl": "https://mindbody.methoddata.com/privacy"
+      "documentationUrl": "https://syncformindbody.methoddata.com/setup-guide",
+      "supportUrl": "https://syncformindbody.methoddata.com/setup-guide#support"
     }
   }
 }

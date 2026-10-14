@@ -36,6 +36,14 @@
     {
       "path": "/api/health",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/tenant-retention",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/dispatch-held",
+      "schedule": "15 * * * *"
     }
   ]
 }

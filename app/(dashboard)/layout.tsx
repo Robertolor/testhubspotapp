@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { BillingBanner } from "@/components/billing-banner";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { APP_NAME } from "@/lib/brand";
+import { getSupabase } from "@/lib/db/client";
 import {
   getHubspotAccountByTenant,
   getValidAccessToken,
@@ -19,7 +21,17 @@ export default async function DashboardLayout({
   }
 
   const hubspot = await getHubspotAccountByTenant(session.tenantId);
-  if (hubspot) {
+  if (!hubspot) {
+    // Delete my data on another device leaves this cookie valid for a missing tenant.
+    const { data: tenant } = await getSupabase()
+      .from("tenants")
+      .select("id")
+      .eq("id", session.tenantId)
+      .maybeSingle();
+    if (!tenant) {
+      redirect("/api/auth/uninstalled?reason=deleted");
+    }
+  } else {
     try {
       await getValidAccessToken(hubspot);
     } catch (error) {
@@ -32,16 +44,16 @@ export default async function DashboardLayout({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-brand-paper">
       <header className="border-b border-brand-border bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
-          <div>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-muted">
               Marketplace app
             </p>
             <h1 className="text-base font-semibold text-brand-ink">
-              Mindbody Sync
+              {APP_NAME}
             </h1>
           </div>
-          <p className="text-sm text-brand-muted">
+          <p className="shrink-0 text-sm text-brand-muted">
             Portal {session.portalId}
           </p>
         </div>

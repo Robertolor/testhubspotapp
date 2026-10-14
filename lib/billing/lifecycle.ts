@@ -38,6 +38,33 @@ export async function scheduleStripeCancelForTenant(
   return { scheduled: true };
 }
 
+/**
+ * Data deletion: end the subscription now, no proration or refund. The tenant
+ * row is deleted next, so the billing row is not updated here.
+ */
+export async function cancelStripeNowForTenant(
+  tenantId: string
+): Promise<{ canceled: boolean; stripeCustomerId: string | null }> {
+  const row = await getBillingSubscriptionRow(tenantId);
+  const stripeCustomerId = row?.stripe_customer_id ?? null;
+  if (!row?.stripe_subscription_id) return { canceled: false, stripeCustomerId };
+  if (row.status === "canceled") return { canceled: false, stripeCustomerId };
+
+  try {
+    await getStripe().subscriptions.cancel(row.stripe_subscription_id, {
+      prorate: false,
+      invoice_now: false,
+    });
+    return { canceled: true, stripeCustomerId };
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    if (message.includes("no such subscription") || message.includes("canceled")) {
+      return { canceled: false, stripeCustomerId };
+    }
+    throw error;
+  }
+}
+
 /** Reinstall or in-app undo: keep the current trial or paid period. */
 export async function resumeStripeIfScheduled(
   tenantId: string

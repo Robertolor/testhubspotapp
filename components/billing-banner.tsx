@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getTenantEntitlement } from "@/lib/billing/entitlement";
 import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 
@@ -29,8 +30,8 @@ export async function BillingBanner({ tenantId }: { tenantId: string }) {
     return (
       <div className="mb-6 rounded-md border border-brand-border bg-white px-4 py-3 text-sm text-brand-ink">
         Trial until {ends}. After that your card is charged unless you cancel
-        on Billing. Uninstalling from HubSpot turns off sync; reinstall before
-        the period ends to keep this plan.{" "}
+        on Billing. Uninstalling from HubSpot turns off sync; reinstall within{" "}
+        {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.{" "}
         <Link href="/billing" className="font-medium underline">
           Billing
         </Link>
