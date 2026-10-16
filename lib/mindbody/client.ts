@@ -1,9 +1,9 @@
-import { decryptSecret } from "@/lib/crypto/secrets";
 import { decryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
 import type { MindbodyClientWritePayload } from "@/lib/mapping/transform";
 import { MINDBODY_PUBLIC_API } from "@/lib/mindbody/config";
+import { resolveMindbodyApiKey } from "@/lib/mindbody/connection";
 import { getValidMindbodyUserToken } from "@/lib/mindbody/tokens";
 
 export interface MindbodyClientRecord {
@@ -49,10 +49,7 @@ function decodeMindbodyAccount(account: MindbodyAccount): MindbodyAccount {
 }
 
 function getApiKey(account: MindbodyAccount): string {
-  if (!account.api_key_encrypted) {
-    throw new Error("Mindbody API key not configured for tenant");
-  }
-  return decryptSecret(account.api_key_encrypted);
+  return resolveMindbodyApiKey(account);
 }
 
 export async function testMindbodyConnection(

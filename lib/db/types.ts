@@ -65,7 +65,12 @@ export interface MindbodyAccount {
   staff_password_encrypted: string | null;
   access_token_encrypted: string | null;
   oauth_expires_at: string | null;
+  /** 'activation' = owner approved MethodData in Mindbody; 'staff' = legacy pasted key + staff login. */
+  connection_mode?: MindbodyConnectionMode | null;
+  activated_at?: string | null;
 }
+
+export type MindbodyConnectionMode = "staff" | "activation";
 
 /** Maps stable Mindbody logical stages to HubSpot deal stage IDs. */
 export type DealStageMappings = Partial<

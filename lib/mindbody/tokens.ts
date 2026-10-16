@@ -2,6 +2,7 @@ import { encryptSecret, decryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
 import { MINDBODY_PUBLIC_API } from "@/lib/mindbody/config";
+import { resolveMindbodyApiKey, resolveMindbodyLogin } from "@/lib/mindbody/connection";
 
 const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 
@@ -36,21 +37,6 @@ export async function issueMindbodyUserToken(
   return res.json() as Promise<MindbodyUserTokenResponse>;
 }
 
-function getStaffCredentials(account: MindbodyAccount): {
-  username: string;
-  password: string;
-} {
-  if (!account.staff_username || !account.staff_password_encrypted) {
-    throw new Error(
-      "Mindbody staff credentials not configured. Add staff username and password in Settings."
-    );
-  }
-  return {
-    username: account.staff_username,
-    password: decryptSecret(account.staff_password_encrypted),
-  };
-}
-
 function tokenStillValid(account: MindbodyAccount): boolean {
   if (!account.access_token_encrypted || !account.oauth_expires_at) {
     return false;
@@ -66,14 +52,9 @@ export async function getValidMindbodyUserToken(
     return decryptSecret(account.access_token_encrypted!);
   }
 
-  const apiKey = account.api_key_encrypted
-    ? decryptSecret(account.api_key_encrypted)
-    : null;
-  if (!apiKey) {
-    throw new Error("Mindbody API key not configured for tenant");
-  }
-
-  const { username, password } = getStaffCredentials(account);
+  // Activation accounts use MethodData's key and source login; legacy accounts the studio's own.
+  const apiKey = resolveMindbodyApiKey(account);
+  const { username, password } = resolveMindbodyLogin(account);
   const tokenResponse = await issueMindbodyUserToken(
     account.site_id,
     apiKey,

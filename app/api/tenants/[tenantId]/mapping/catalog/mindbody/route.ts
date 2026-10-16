@@ -14,6 +14,7 @@ import {
 } from "@/lib/mindbody/deal-field-catalog";
 import { listMindbodyLineItemFields } from "@/lib/mindbody/line-item-field-catalog";
 import { logAppError } from "@/lib/log/safe";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 export async function GET(
   request: NextRequest,
@@ -79,7 +80,7 @@ export async function GET(
   }
 
   const mindbodyAccount = await getMindbodyAccountByTenant(tenantId);
-  if (!mindbodyAccount?.api_key_encrypted) {
+  if (!isMindbodyConnected(mindbodyAccount)) {
     return NextResponse.json(
       { error: "Mindbody is not configured for this tenant" },
       { status: 400 }

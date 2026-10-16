@@ -16,6 +16,7 @@ import {
 import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 async function assertTenantAccess(tenantId: string) {
   const session = await getSession();
@@ -63,9 +64,8 @@ export async function GET(
       supabase.from("sync_settings").select("*").eq("tenant_id", tenantId).single(),
       supabase
         .from("mindbody_accounts")
-        .select(
-          "site_id, staff_username, staff_password_encrypted, created_at, updated_at"
-        )
+        // "*" so this keeps working before the site-activation migration is applied.
+        .select("*")
         .eq("tenant_id", tenantId)
         .maybeSingle(),
       supabase
@@ -95,6 +95,9 @@ export async function GET(
           staffUsername: decryptStoredText(mindbody.staff_username) ?? undefined,
           staffConfigured: Boolean(mindbody.staff_username),
           staffPasswordConfigured: Boolean(mindbody.staff_password_encrypted),
+          connectionMode: mindbody.connection_mode ?? "staff",
+          activatedAt: mindbody.activated_at ?? null,
+          connected: isMindbodyConnected(mindbody),
           webhookSubscription: webhookStatus,
         }
       : { configured: false },

@@ -5,17 +5,12 @@ import {
   lockdownSkipMessage,
 } from "@/lib/mindbody/lockdown";
 import type { MindbodyAccount } from "@/lib/db/types";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 export function isMindbodyReadyForSync(
   account: MindbodyAccount | null | undefined
 ): boolean {
-  if (!account) return false;
-  return Boolean(
-    account.site_id &&
-      account.api_key_encrypted &&
-      account.staff_username &&
-      account.staff_password_encrypted
-  );
+  return isMindbodyConnected(account);
 }
 
 export async function requireMindbodyConfigured(
@@ -27,7 +22,7 @@ export async function requireMindbodyConfigured(
   return NextResponse.json(
     {
       error:
-        "Mindbody is not connected yet. Save your Site ID, API key, and staff login first.",
+        "Mindbody is not connected yet. Enter your Site ID in Settings and approve MethodData in Mindbody.",
       settingsPath: "/settings",
     },
     { status: 400 }

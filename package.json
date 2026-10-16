@@ -24,6 +24,7 @@
     "validate:lockdown": "npx --yes tsx lib/mindbody/lockdown.self-check.ts",
     "validate:tenant-delete": "npx --yes tsx lib/tenant/delete.self-check.ts",
     "validate:ops-switches": "npx --yes tsx lib/ops/switches.self-check.ts",
+    "validate:mindbody-activation": "npx --yes tsx lib/mindbody/activation.self-check.ts",
     "validate:all": "npx --yes tsx scripts/run-validate-all.ts",
     "verify:infra": "npx --yes tsx scripts/verify-infra.ts --mode static",
     "verify:infra:all": "npx --yes tsx scripts/verify-infra.ts --mode all",
