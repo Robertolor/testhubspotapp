@@ -39,10 +39,21 @@ export function resolveMindbodyLogin(account: MindbodyAccount): {
   };
 }
 
+/**
+ * What isMindbodyConnected guarantees. It must stay narrower than MindbodyAccount:
+ * with `account is MindbodyAccount`, a false result would tell TypeScript the value
+ * isn't an account at all, when it is just one that isn't approved or complete yet.
+ */
+export type ConnectedMindbodyAccount = MindbodyAccount &
+  (
+    | { connection_mode: "activation"; activated_at: string }
+    | { api_key_encrypted: string; staff_username: string; staff_password_encrypted: string }
+  );
+
 /** Ready to sync: activation accounts once approved; legacy accounts once key + login are saved. */
 export function isMindbodyConnected(
   account: MindbodyAccount | null | undefined
-): account is MindbodyAccount {
+): account is ConnectedMindbodyAccount {
   if (!account?.site_id) return false;
   if (isActivationAccount(account)) return Boolean(account.activated_at);
   return Boolean(
