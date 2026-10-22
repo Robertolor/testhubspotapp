@@ -3,7 +3,7 @@ import { decryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
 import type { MindbodyClientWritePayload } from "@/lib/mapping/transform";
-import { MINDBODY_PUBLIC_API } from "@/lib/mindbody/config";
+import { mindbodyFetch } from "@/lib/mindbody/http";
 import { getValidMindbodyUserToken } from "@/lib/mindbody/tokens";
 
 export interface MindbodyClientRecord {
@@ -112,27 +112,15 @@ export async function mindbodyRequest(
   body?: unknown,
   accessToken?: string
 ): Promise<Response> {
-  const url = new URL(`${MINDBODY_PUBLIC_API}${path}`);
-  if (query) {
-    for (const [k, v] of Object.entries(query)) {
-      url.searchParams.set(k, v);
-    }
-  }
-
-  const headers: Record<string, string> = {
-    "Api-Key": apiKey,
-    SiteId: String(siteId),
-    "Content-Type": "application/json",
-  };
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
-  }
-
-  return fetch(url.toString(), {
+  return mindbodyFetch({
+    api: "public",
     method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(30_000),
+    path,
+    query,
+    apiKey,
+    siteId,
+    accessToken,
+    body: body || undefined,
   });
 }
 
@@ -150,15 +138,17 @@ async function mindbodyRequestForAccount(
     ? await getValidMindbodyUserToken(account)
     : undefined;
 
-  return mindbodyRequest(
-    account.site_id,
-    apiKey,
+  return mindbodyFetch({
+    api: "public",
     method,
     path,
     query,
-    body,
-    accessToken
-  );
+    apiKey,
+    siteId: account.site_id,
+    accessToken,
+    body: body || undefined,
+    tenantId: account.tenant_id,
+  });
 }
 
 export async function fetchMindbodyClient(

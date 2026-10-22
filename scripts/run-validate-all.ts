@@ -18,6 +18,7 @@ const npmScriptChecks = [
   "validate:tenant-delete",
   "validate:ops-switches",
   "validate:terms",
+  "validate:mindbody-usage",
 ] as const;
 
 function runNpmScript(script: string): void {

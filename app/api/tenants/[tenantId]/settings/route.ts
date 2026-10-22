@@ -15,6 +15,7 @@ import {
 } from "@/lib/mindbody/tokens";
 import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
 import { saveMindbodySiteName } from "@/lib/mindbody/site-name";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
 
@@ -110,6 +111,17 @@ export async function GET(
 }
 
 export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await context.params;
+  // Every Mindbody call a save makes (tests, token, webhooks) is metered as settings_save.
+  return withMindbodyUsage({ trigger: "settings_save", tenantId }, () =>
+    updateSettings(request, context)
+  );
+}
+
+async function updateSettings(
   request: NextRequest,
   { params }: { params: Promise<{ tenantId: string }> }
 ) {

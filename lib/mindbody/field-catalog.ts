@@ -1,5 +1,6 @@
 import type { MindbodyAccount } from "@/lib/db/types";
 import { listMindbodyCustomClientFieldDefinitions } from "@/lib/mindbody/client";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import {
   contactFieldAvailability,
   contactWebhookPath,
@@ -209,7 +210,10 @@ export function listMindbodyStaticContactFields(): MindbodyFieldCatalogItem[] {
 export async function listMindbodyContactFields(
   account: MindbodyAccount
 ): Promise<MindbodyFieldCatalogItem[]> {
-  const customDefs = await listMindbodyCustomClientFieldDefinitions(account);
+  const customDefs = await withMindbodyUsage(
+    { trigger: "mapping_catalog", tenantId: account.tenant_id },
+    () => listMindbodyCustomClientFieldDefinitions(account)
+  );
 
   const items: MindbodyFieldCatalogItem[] = [
     ...listMindbodyStaticContactFields(),

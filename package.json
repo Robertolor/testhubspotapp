@@ -25,6 +25,7 @@
     "validate:tenant-delete": "npx --yes tsx lib/tenant/delete.self-check.ts",
     "validate:ops-switches": "npx --yes tsx lib/ops/switches.self-check.ts",
     "validate:terms": "npx --yes tsx lib/terms/acceptance.self-check.ts",
+    "validate:mindbody-usage": "npx --yes tsx lib/mindbody/usage.self-check.ts",
     "validate:all": "npx --yes tsx scripts/run-validate-all.ts",
     "verify:infra": "npx --yes tsx scripts/verify-infra.ts --mode static",
     "verify:infra:all": "npx --yes tsx scripts/verify-infra.ts --mode all",

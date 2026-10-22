@@ -5,6 +5,10 @@ import { evaluateTenantRunnable } from "@/lib/billing/runnable";
 import { isSyncPaused, SyncPausedError } from "@/lib/ops/switches";
 import { logAppInfo } from "@/lib/log/safe";
 import { holdDelivery } from "@/lib/queue/hold";
+import {
+  withMindbodyUsage,
+  type MindbodyUsageTrigger,
+} from "@/lib/mindbody/usage-context";
 
 /**
  * Enqueue work for a tenant. When SQS_QUEUE_URL is set, send a tenant-stamped
@@ -15,6 +19,8 @@ export async function dispatchProcessWebhook(data: {
   source: WebhookSource;
   deliveryId: string;
   payload: unknown;
+  /** Why it runs now, for the Mindbody usage meter. Default: the webhook source. */
+  trigger?: MindbodyUsageTrigger;
 }): Promise<void> {
   if (isSyncPaused()) {
     // Held as "received"; /api/cron/dispatch-held sends it after resume.
@@ -42,12 +48,20 @@ export async function dispatchProcessWebhook(data: {
   }
 
   const { processWebhookDelivery } = await import("@/lib/sync/processor");
-  await processWebhookDelivery({
-    tenantId: data.tenantId,
-    source: data.source,
-    deliveryId: data.deliveryId,
-    payload: data.payload,
-  });
+  await withMindbodyUsage(
+    {
+      trigger: data.trigger ?? `${data.source}_webhook`,
+      tenantId: data.tenantId,
+      deliveryId: data.deliveryId,
+    },
+    () =>
+      processWebhookDelivery({
+        tenantId: data.tenantId,
+        source: data.source,
+        deliveryId: data.deliveryId,
+        payload: data.payload,
+      })
+  );
 }
 
 export async function dispatchBackfill(
@@ -65,7 +79,9 @@ export async function dispatchBackfill(
   }
 
   const { runBackfill } = await import("@/lib/sync/processor");
-  await runBackfill(tenantId, entityType);
+  await withMindbodyUsage({ trigger: "manual_full_sync", tenantId }, () =>
+    runBackfill(tenantId, entityType)
+  );
 }
 
 export async function dispatchTestSync(
@@ -83,7 +99,9 @@ export async function dispatchTestSync(
   }
 
   const { runTestSync } = await import("@/lib/sync/test-sync");
-  await runTestSync(tenantId, entityType);
+  await withMindbodyUsage({ trigger: "test_sync", tenantId }, () =>
+    runTestSync(tenantId, entityType)
+  );
 }
 
 export async function dispatchReplay(
@@ -115,10 +133,14 @@ export async function dispatchReplay(
 
   const { processWebhookDelivery } = await import("@/lib/sync/processor");
   const { decryptWebhookPayload } = await import("@/lib/crypto/payload");
-  await processWebhookDelivery({
-    tenantId: delivery.tenant_id,
-    source: delivery.source,
-    deliveryId: delivery.id,
-    payload: decryptWebhookPayload(delivery.payload),
-  });
+  await withMindbodyUsage(
+    { trigger: "replay", tenantId: delivery.tenant_id, deliveryId: delivery.id },
+    () =>
+      processWebhookDelivery({
+        tenantId: delivery.tenant_id,
+        source: delivery.source,
+        deliveryId: delivery.id,
+        payload: decryptWebhookPayload(delivery.payload),
+      })
+  );
 }

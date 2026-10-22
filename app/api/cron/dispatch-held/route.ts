@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
         source: row.source as WebhookSource,
         deliveryId: row.id as string,
         payload: decryptWebhookPayload(row.payload),
+        trigger: "held_redispatch",
       });
       dispatched += 1;
     } catch (dispatchError) {

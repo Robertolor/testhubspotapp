@@ -2,6 +2,7 @@ import { decryptSecret } from "@/lib/crypto/secrets";
 import { decryptStoredText, encryptStoredText } from "@/lib/crypto/stored-text";
 import { getSupabase } from "@/lib/db/client";
 import { errorMessage, logAppWarn } from "@/lib/log/safe";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { fetchMindbodySiteName } from "./client";
 
 const LOOKUP_TIMEOUT_MS = 5_000;
@@ -35,6 +36,7 @@ export async function saveMindbodySiteName(
 }
 
 async function lookUpSiteName(
+  tenantId: string,
   siteId: number,
   apiKeyEncrypted: string
 ): Promise<string | null> {
@@ -44,7 +46,9 @@ async function lookUpSiteName(
   });
   try {
     return await Promise.race([
-      fetchMindbodySiteName(siteId, decryptSecret(apiKeyEncrypted)),
+      withMindbodyUsage({ trigger: "studio_name", tenantId }, () =>
+        fetchMindbodySiteName(siteId, decryptSecret(apiKeyEncrypted))
+      ),
       timeout,
     ]);
   } finally {
@@ -83,7 +87,11 @@ export async function getStudioNameForTerms(
 
   try {
     const name = cleanSiteName(
-      await lookUpSiteName(data.site_id as number, data.api_key_encrypted as string)
+      await lookUpSiteName(
+        tenantId,
+        data.site_id as number,
+        data.api_key_encrypted as string
+      )
     );
     if (name) await saveMindbodySiteName(tenantId, name);
     return name;

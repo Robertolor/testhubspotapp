@@ -1,5 +1,5 @@
 -- Read-only schema check. Paste into the Supabase SQL Editor and Run.
--- Rows 01-09 and 11 should be ok = true. Row 10 only reports how many tenants exist.
+-- Rows 01-09, 11 and 12 should be ok = true. Row 10 only reports how many tenants exist.
 -- Not a migration: lives outside supabase/migrations so the CLI never runs it.
 with
 app_tables(t) as (values
@@ -7,7 +7,8 @@ app_tables(t) as (values
   ('sync_settings'),('field_mappings'),('entity_mappings'),
   ('mindbody_webhook_subscriptions'),('webhook_deliveries'),('sync_runs'),
   ('sync_events'),('sync_errors'),('pending_deal_contact_links'),
-  ('billing_subscriptions'),('stripe_events'),('terms_acceptances')),
+  ('billing_subscriptions'),('stripe_events'),('terms_acceptances'),
+  ('mindbody_api_calls')),
 cols(tbl, col, migration) as (values
   ('field_mappings','is_system','20250604 field mapping metadata'),
   ('mindbody_accounts','staff_password_encrypted','20250606 staff credentials'),
@@ -20,9 +21,9 @@ cols(tbl, col, migration) as (values
   ('tenants','trial_ends_at','20260901 billing'),
   ('tenants','uninstalled_at','20261014 data deletion'),
   ('mindbody_accounts','site_name','20261021 terms acceptance'))
-select '01 all 16 app tables exist' as check,
+select '01 all 17 app tables exist' as check,
        (select count(*) from app_tables a join pg_tables p
-          on p.tablename = a.t and p.schemaname = 'public') = 16 as ok,
+          on p.tablename = a.t and p.schemaname = 'public') = 17 as ok,
        (select string_agg(t, ', ') from app_tables a
           where not exists (select 1 from pg_tables p
             where p.tablename = a.t and p.schemaname = 'public')) as detail
@@ -87,5 +88,17 @@ select '11 terms_acceptances is append-only and outlives delete_tenant() (202610
          and position('terms_acceptances' in
                pg_get_functiondef(to_regprocedure('public.delete_tenant(uuid)'))) = 0,
          false),
+       null
+union all
+select '12 Mindbody usage views exist, run as invoker, no anon access (20261022)',
+       (select count(*) from pg_class c
+          join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+          where c.relkind = 'v'
+            and c.relname in ('ops_mindbody_usage_monthly', 'ops_mindbody_usage_by_tenant',
+                              'ops_mindbody_usage_daily', 'ops_mindbody_usage_flags')
+            and 'security_invoker=true' = any(coalesce(c.reloptions, '{}'))) = 4
+       and not exists (select 1 from information_schema.role_table_grants
+                       where table_schema = 'public' and grantee in ('anon','authenticated')
+                         and table_name like 'ops_mindbody_usage_%'),
        null
 order by 1;
