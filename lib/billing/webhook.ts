@@ -1,5 +1,10 @@
 import Stripe from "stripe";
 import { getSupabase } from "@/lib/db/client";
+import { errorMessage, logAppWarn } from "@/lib/log/safe";
+import {
+  isTermsAcceptanceId,
+  linkTermsAcceptanceToCheckout,
+} from "@/lib/terms/record";
 import { getAppUrl } from "@/lib/utils";
 import { getStripe } from "./stripe";
 import {
@@ -156,15 +161,71 @@ async function handleCheckoutCompleted(
       : session.subscription?.id;
   if (!subscriptionId) return;
 
+  const payerEmail = session.customer_details?.email ?? session.customer_email;
+  await linkTermsAcceptance(session, tenantId, subscriptionId, payerEmail);
+
   const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
   await upsertIfTenantExists(
     {
       tenantId,
       subscription,
-      billingEmail: session.customer_details?.email ?? session.customer_email,
+      billingEmail: payerEmail,
     },
     "checkout.session.completed"
   );
+}
+
+/**
+ * Ties the Terms acceptance recorded before Checkout to who paid. Best effort:
+ * a failure must not stop the subscription from being saved, and the
+ * acceptance ID stays on the session and subscription metadata in Stripe.
+ */
+async function linkTermsAcceptance(
+  session: Stripe.Checkout.Session,
+  tenantId: string,
+  subscriptionId: string,
+  payerEmail: string | null | undefined
+): Promise<void> {
+  const acceptanceId = session.metadata?.terms_acceptance_id?.trim();
+  if (!acceptanceId) {
+    // Ours (tenant_id metadata) but started before the Terms pop-up existed.
+    // Other products on the shared Stripe account have neither.
+    if (session.metadata?.tenant_id) {
+      logAppWarn("terms_acceptance_link", {
+        checkoutSessionId: session.id,
+        outcome: "no_acceptance_id",
+      });
+    }
+    return;
+  }
+  if (!isTermsAcceptanceId(acceptanceId)) {
+    logAppWarn("terms_acceptance_link", {
+      checkoutSessionId: session.id,
+      outcome: "invalid_acceptance_id",
+    });
+    return;
+  }
+  const customerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : session.customer?.id ?? null;
+  try {
+    await linkTermsAcceptanceToCheckout({
+      acceptanceId,
+      tenantId,
+      checkoutSessionId: session.id,
+      customerId,
+      subscriptionId,
+      payerEmail: payerEmail ?? null,
+    });
+  } catch (error) {
+    logAppWarn("terms_acceptance_link", {
+      acceptanceId,
+      checkoutSessionId: session.id,
+      outcome: "link_failed",
+      message: errorMessage(error),
+    });
+  }
 }
 
 function subscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {

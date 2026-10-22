@@ -65,6 +65,8 @@ export interface MindbodyAccount {
   staff_password_encrypted: string | null;
   access_token_encrypted: string | null;
   oauth_expires_at: string | null;
+  /** Encrypted Mindbody site name, shown as the studio name in the Terms pop-up. */
+  site_name?: string | null;
 }
 
 /** Maps stable Mindbody logical stages to HubSpot deal stage IDs. */

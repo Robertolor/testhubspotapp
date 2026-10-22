@@ -14,6 +14,7 @@ import {
   testMindbodyStaffConnection,
 } from "@/lib/mindbody/tokens";
 import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
+import { saveMindbodySiteName } from "@/lib/mindbody/site-name";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
 
@@ -332,6 +333,9 @@ export async function PUT(
       const insertFailed = mindbodyAccountSaveError(insertError);
       if (insertFailed) return insertFailed;
     }
+
+    // Shown as the studio name in the Terms pop-up before checkout.
+    await saveMindbodySiteName(tenantId, siteTest.siteName);
 
     if (staffUsername && staffPassword) {
       try {

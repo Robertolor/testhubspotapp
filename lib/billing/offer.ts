@@ -12,9 +12,3 @@ export const BILLING_OFFER = {
 
 export const BILLING_MONTHLY_PRICE_LABEL = "$150/month";
 export const BILLING_TRIAL_LABEL = "14-day trial";
-
-export function monthlyCheckoutButtonLabel(includeTrial: boolean): string {
-  return includeTrial
-    ? "Start 14-day trial — then $150/month"
-    : "Subscribe — $150/month";
-}

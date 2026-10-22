@@ -5,9 +5,13 @@ import {
   BillingPeriodEndButtons,
   StripePortalButton,
 } from "@/components/billing-actions";
+import { TermsContent } from "@/components/legal/terms-content";
 import { Card, CardTitle } from "@/components/ui/card";
-import { hasYearlyPrice, isBillingEnforcementEnabled } from "@/lib/billing/config";
+import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 import { shouldIncludeCheckoutTrial } from "@/lib/billing/checkout";
+import { loadCheckoutOffers } from "@/lib/billing/checkout-offer";
+import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
+import { getCurrentTerms } from "@/lib/terms/document";
 import { getSupportEmail } from "@/lib/support";
 import { loadBillingDisplay } from "@/lib/billing/display";
 import { isStripeStatusEntitled } from "@/lib/billing/entitlement";
@@ -65,6 +69,14 @@ export default async function BillingPage({
   const continuation = continuationCopy(display);
   const accessUntilDate =
     status === "trialing" ? display.trialEndsAt : display.currentPeriodEnd;
+  // The Terms pop-up needs the real offer and the studio name only when checkout is offered.
+  const [offers, studioName] = canCheckout
+    ? await Promise.all([
+        loadCheckoutOffers(includeTrial),
+        getStudioNameForTerms(session.tenantId),
+      ])
+    : [{ monthly: null, yearly: null }, null];
+  const terms = getCurrentTerms();
 
   return (
     <div className="space-y-6">
@@ -147,8 +159,17 @@ export default async function BillingPage({
 
         <BillingCheckoutButtons
           canCheckout={canCheckout}
-          includeTrial={includeTrial}
-          showYearly={hasYearlyPrice()}
+          offers={{
+            monthly: offers.monthly?.terms ?? null,
+            yearly: offers.yearly?.terms ?? null,
+          }}
+          studioName={studioName}
+          terms={{
+            versionId: terms.versionId,
+            versionLine: terms.versionLine,
+            sha256: terms.sha256,
+            content: <TermsContent headingLevel={3} linksInNewTab />,
+          }}
         />
       </Card>
 

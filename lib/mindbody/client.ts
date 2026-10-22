@@ -55,10 +55,23 @@ function getApiKey(account: MindbodyAccount): string {
   return decryptSecret(account.api_key_encrypted);
 }
 
+/** The site's name from a GET /site/sites response, shown as the studio name. */
+export function siteNameFromSitesResponse(
+  body: unknown,
+  siteId: number
+): string | null {
+  const sites = (body as { Sites?: { Id?: number; Name?: string }[] } | null)
+    ?.Sites;
+  if (!Array.isArray(sites)) return null;
+  const site = sites.find((candidate) => candidate.Id === siteId) ?? sites[0];
+  const name = typeof site?.Name === "string" ? site.Name.trim() : "";
+  return name || null;
+}
+
 export async function testMindbodyConnection(
   siteId: number,
   apiKey: string
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; siteName?: string | null }> {
   try {
     const res = await mindbodyRequest(siteId, apiKey, "GET", "/site/sites", {
       Limit: "1",
@@ -66,13 +79,28 @@ export async function testMindbodyConnection(
     if (!res.ok) {
       return { ok: false, message: await res.text() };
     }
-    return { ok: true, message: "Connection successful" };
+    const siteName = siteNameFromSitesResponse(
+      await res.json().catch(() => null),
+      siteId
+    );
+    return { ok: true, message: "Connection successful", siteName };
   } catch (e) {
     return {
       ok: false,
       message: e instanceof Error ? e.message : "Connection failed",
     };
   }
+}
+
+export async function fetchMindbodySiteName(
+  siteId: number,
+  apiKey: string
+): Promise<string | null> {
+  const res = await mindbodyRequest(siteId, apiKey, "GET", "/site/sites", {
+    SiteIds: String(siteId),
+  });
+  if (!res.ok) return null;
+  return siteNameFromSitesResponse(await res.json().catch(() => null), siteId);
 }
 
 export async function mindbodyRequest(

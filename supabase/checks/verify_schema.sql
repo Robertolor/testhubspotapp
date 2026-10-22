@@ -1,5 +1,5 @@
 -- Read-only schema check. Paste into the Supabase SQL Editor and Run.
--- Every row 01-09 should be ok = true. Row 10 only reports how many tenants exist.
+-- Rows 01-09 and 11 should be ok = true. Row 10 only reports how many tenants exist.
 -- Not a migration: lives outside supabase/migrations so the CLI never runs it.
 with
 app_tables(t) as (values
@@ -7,7 +7,7 @@ app_tables(t) as (values
   ('sync_settings'),('field_mappings'),('entity_mappings'),
   ('mindbody_webhook_subscriptions'),('webhook_deliveries'),('sync_runs'),
   ('sync_events'),('sync_errors'),('pending_deal_contact_links'),
-  ('billing_subscriptions'),('stripe_events')),
+  ('billing_subscriptions'),('stripe_events'),('terms_acceptances')),
 cols(tbl, col, migration) as (values
   ('field_mappings','is_system','20250604 field mapping metadata'),
   ('mindbody_accounts','staff_password_encrypted','20250606 staff credentials'),
@@ -18,10 +18,11 @@ cols(tbl, col, migration) as (values
   ('sync_settings','sync_cutoff_date','20260813 cutoff date'),
   ('sync_settings','sync_cutoff_auto_advance','20260813 cutoff auto advance'),
   ('tenants','trial_ends_at','20260901 billing'),
-  ('tenants','uninstalled_at','20261014 data deletion'))
-select '01 all 15 app tables exist' as check,
+  ('tenants','uninstalled_at','20261014 data deletion'),
+  ('mindbody_accounts','site_name','20261021 terms acceptance'))
+select '01 all 16 app tables exist' as check,
        (select count(*) from app_tables a join pg_tables p
-          on p.tablename = a.t and p.schemaname = 'public') = 15 as ok,
+          on p.tablename = a.t and p.schemaname = 'public') = 16 as ok,
        (select string_agg(t, ', ') from app_tables a
           where not exists (select 1 from pg_tables p
             where p.tablename = a.t and p.schemaname = 'public')) as detail
@@ -72,4 +73,19 @@ select '09 only service_role can run delete_tenant()',
 union all
 select '10 tenant rows (info only: 0 means no installs yet)', true,
        (select count(*)::text from tenants)
+union all
+select '11 terms_acceptances is append-only and outlives delete_tenant() (20261021)',
+       coalesce(
+         exists (select 1 from pg_trigger
+                 where tgname = 'terms_acceptances_append_only' and not tgisinternal)
+         and exists (select 1 from pg_trigger
+                     where tgname = 'terms_acceptances_no_truncate' and not tgisinternal)
+         and not has_table_privilege('service_role', to_regclass('public.terms_acceptances'), 'DELETE')
+         and not has_table_privilege('service_role', to_regclass('public.terms_acceptances'), 'TRUNCATE')
+         and not exists (select 1 from pg_constraint
+                         where conrelid = to_regclass('public.terms_acceptances') and contype = 'f')
+         and position('terms_acceptances' in
+               pg_get_functiondef(to_regprocedure('public.delete_tenant(uuid)'))) = 0,
+         false),
+       null
 order by 1;

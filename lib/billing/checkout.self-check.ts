@@ -29,6 +29,7 @@ const withTrial = buildCheckoutSessionCreateParams({
   successUrl: "https://example.com/billing?checkout=success",
   cancelUrl: "https://example.com/billing?checkout=canceled",
   appUrl: "https://example.com",
+  termsAcceptanceId: "7f0c2c6e-9a51-4d63-8f43-2b1d6e0a9c11",
 });
 
 assert(withTrial.mode === "subscription", "mode is subscription");
@@ -60,6 +61,7 @@ const returning = buildCheckoutSessionCreateParams({
   successUrl: "https://example.com/ok",
   cancelUrl: "https://example.com/cancel",
   appUrl: "https://example.com",
+  termsAcceptanceId: "7f0c2c6e-9a51-4d63-8f43-2b1d6e0a9c11",
 });
 assert(!returning.subscription_data?.trial_period_days, "no second trial");
 assert(returning.customer === "cus_123", "reuse Stripe customer");
@@ -67,6 +69,19 @@ assert(returning.customer === "cus_123", "reuse Stripe customer");
 assert(
   withTrial.subscription_data?.metadata?.app_url === "https://example.com",
   "subscription records which deployment created it"
+);
+assert(
+  withTrial.metadata?.terms_acceptance_id === "7f0c2c6e-9a51-4d63-8f43-2b1d6e0a9c11",
+  "Checkout Session carries the Terms acceptance ID"
+);
+assert(
+  withTrial.subscription_data?.metadata?.terms_acceptance_id ===
+    "7f0c2c6e-9a51-4d63-8f43-2b1d6e0a9c11",
+  "subscription carries the Terms acceptance ID"
+);
+assert(
+  !("consent_collection" in withTrial),
+  "Terms are accepted in the app, not with Stripe's account-wide Terms checkbox"
 );
 
 const app = "https://syncformindbody.methoddata.com";
