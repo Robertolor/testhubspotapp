@@ -6,6 +6,7 @@ import {
   isRateLimited,
   rateLimitResponse,
 } from "@/lib/http/rate-limit";
+import { isOpsDashboardEnabled, opsCookieName } from "@/lib/ops/config";
 
 const PUBLIC_PATHS = [
   "/",
@@ -23,8 +24,45 @@ function isPublic(pathname: string): boolean {
   );
 }
 
+function isOpsPath(pathname: string): boolean {
+  return ["/ops", "/api/ops"].some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
+}
+
+/**
+ * Internal /ops area: never uses the studio session. Hidden (404) unless
+ * enabled; otherwise needs the operator cookie, except for the login itself.
+ * Pages and handlers verify the cookie again (requireOperator).
+ */
+function opsProxy(request: NextRequest, pathname: string): NextResponse {
+  if (!isOpsDashboardEnabled()) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  const isLogin = pathname === "/ops/login" || pathname === "/api/ops/login";
+  const hasOperatorCookie = Boolean(request.cookies.get(opsCookieName())?.value);
+
+  let response: NextResponse;
+  if (isLogin || hasOperatorCookie) {
+    response = NextResponse.next();
+  } else if (pathname.startsWith("/api/ops")) {
+    response = NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } else {
+    response = NextResponse.redirect(new URL("/ops/login", request.url));
+  }
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (isOpsPath(pathname)) {
+    return opsProxy(request, pathname);
+  }
+
   const ip = clientIp(request);
 
   if (pathname.startsWith("/api/tenants")) {
@@ -85,5 +123,8 @@ export const config = {
     "/billing/:path*",
     "/api/tenants/:path*",
     "/api/billing/:path*",
+    "/ops",
+    "/ops/:path*",
+    "/api/ops/:path*",
   ],
 };

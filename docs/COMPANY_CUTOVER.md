@@ -42,6 +42,10 @@ Set all of these on the **new** Vercel project. Do not enable `BILLING_ENFORCEME
 | `MINDBODY_SYNC_ONLY_CLIENT_IDS` | Optional. Empty in company production (pin was test-only) |
 | `SYNC_PAUSED` | Incident switch. Unset or `false` normally. `true` holds all sync (Vercel and Lambda). See `docs/INCIDENT_RESPONSE.md`. |
 | `RETENTION_PAUSED` | Incident switch. Unset or `false` normally. `true` stops automatic deletion after uninstall (evidence hold). |
+| `OPS_DASHBOARD_ENABLED` | Optional. `true` turns on the internal `/ops` Mindbody usage dashboard; anything else returns 404 there. |
+| `OPS_ADMIN_PASSWORD_HASH` | With `/ops` only. Hash of the admin password from `npx tsx scripts/ops-hash-password.ts` (never the password itself). |
+| `OPS_SESSION_SECRET` | With `/ops` only. 32+ random chars, different from `SESSION_SECRET`. Changing it signs everyone out of `/ops`. |
+| `MINDBODY_PRICE_PER_CALL` | Optional. Dollars per Mindbody call for the `/ops` cost estimate. Default `0.002`. |
 
 Lambda is updated with `.\infra\sam\deploy-sandbox.ps1`. It reads `.env.local` and uses `MINDBODY_WEBHOOK_APP_URL` (not localhost) as `NEXT_PUBLIC_APP_URL` on the worker.
 
