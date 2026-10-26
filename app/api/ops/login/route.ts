@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   newOperatorSession,
+  operatorSecretProblem,
   setOperatorCookie,
   verifyOperatorPassword,
 } from "@/lib/auth/operator";
@@ -8,7 +9,10 @@ import { clientIp, isRateLimited } from "@/lib/http/rate-limit";
 import { logAppInfo, logAppWarn } from "@/lib/log/safe";
 import { isOpsDashboardEnabled, OPS_LOGIN_LIMIT } from "@/lib/ops/config";
 
-function backToLogin(request: NextRequest, error: "invalid" | "locked" | "setup"): NextResponse {
+function backToLogin(
+  request: NextRequest,
+  error: "invalid" | "locked" | "setup" | "secret"
+): NextResponse {
   const url = new URL("/ops/login", request.url);
   url.searchParams.set("error", error);
   return NextResponse.redirect(url, 303);
@@ -35,9 +39,14 @@ export async function POST(request: NextRequest) {
   }
 
   const hash = process.env.OPS_ADMIN_PASSWORD_HASH;
-  if (!hash || !process.env.OPS_SESSION_SECRET) {
-    logAppWarn("ops_access", { outcome: "login_not_configured" });
+  if (!hash) {
+    logAppWarn("ops_access", { outcome: "login_not_configured", message: "OPS_ADMIN_PASSWORD_HASH is not set" });
     return backToLogin(request, "setup");
+  }
+  const secretProblem = operatorSecretProblem();
+  if (secretProblem) {
+    logAppWarn("ops_access", { outcome: "login_not_configured", message: secretProblem });
+    return backToLogin(request, "secret");
   }
 
   const form = await request.formData().catch(() => null);

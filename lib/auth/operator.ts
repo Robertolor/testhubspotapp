@@ -60,15 +60,19 @@ export interface OperatorSession {
   exp: number;
 }
 
-function getSecret(): string {
+/** What's wrong with OPS_SESSION_SECRET, or null when it can sign sessions. Never the value. */
+export function operatorSecretProblem(): string | null {
   const secret = process.env.OPS_SESSION_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("OPS_SESSION_SECRET must be set (at least 32 characters)");
-  }
-  if (secret === process.env.SESSION_SECRET) {
-    throw new Error("OPS_SESSION_SECRET must differ from SESSION_SECRET");
-  }
-  return secret;
+  if (!secret) return "OPS_SESSION_SECRET is not set";
+  if (secret.length < 32) return `OPS_SESSION_SECRET is ${secret.length} characters; it needs at least 32`;
+  if (secret === process.env.SESSION_SECRET) return "OPS_SESSION_SECRET must differ from SESSION_SECRET";
+  return null;
+}
+
+function getSecret(): string {
+  const problem = operatorSecretProblem();
+  if (problem) throw new Error(problem);
+  return process.env.OPS_SESSION_SECRET!;
 }
 
 function sign(body: string): string {

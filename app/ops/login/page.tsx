@@ -4,7 +4,9 @@ import { getOperatorSession } from "@/lib/auth/operator";
 const ERRORS: Record<string, string> = {
   invalid: "That password isn't right.",
   locked: "Too many attempts. Try again in 15 minutes.",
-  setup: "Admin login isn't set up yet (OPS_ADMIN_PASSWORD_HASH and OPS_SESSION_SECRET).",
+  setup: "Admin login isn't set up yet: OPS_ADMIN_PASSWORD_HASH is missing in Vercel.",
+  secret:
+    "OPS_SESSION_SECRET in Vercel isn't usable: it must be at least 32 characters and different from SESSION_SECRET. The Vercel logs (ops_access) say which.",
 };
 
 export default async function OpsLoginPage({
