@@ -128,7 +128,7 @@ async function checkDemoData() {
   const again = await createDemoUsageSource(fixedNow).getMonthlyTotals();
   assert(JSON.stringify(again) === JSON.stringify(monthly), "demo data is stable between loads");
   const labels = await demo.getStudioLabels((await demo.getTenantUsageForMonth("2026-10-01")).map((t) => t.tenant_id ?? ""));
-  assert(labels.size >= 10, "demo studios have names");
+  assert(labels.size >= 90, "demo has ~100 named studios");
 }
 
 // /ops never uses the studio session, and the proxy gates it.

@@ -59,6 +59,49 @@ const STUDIOS: DemoStudio[] = [
   { index: 12, name: "Kinetic Physio & Movement", portalId: 50233476, siteId: 762981, keyOwner: "methoddata", baseDaily: 115, hubspotDaily: 18, clients: 2800, fullSyncDaysAgo: [33], testSyncLoopDaysAgo: [33] },
 ];
 
+/** The hand-written studios above, plus ordinary ones up to DEMO_STUDIO_COUNT. */
+export const DEMO_STUDIO_COUNT = 100;
+
+const NAME_STARTS = [
+  "Maple", "Granite", "Coastal", "Lumen", "Atlas", "Ember", "Willow", "Riverbend", "Juniper",
+  "Blue Ridge", "Copper", "Evergreen", "Sunrise", "Highline", "True North", "Pacific", "Stonegate",
+  "Aspen", "Driftwood", "Foxglove", "Hollow Creek", "Marigold", "Saltwater", "Brightside",
+];
+const NAME_ENDS = [
+  "Yoga", "Pilates", "CrossFit", "Barre", "Fitness", "Boxing", "Cycle", "Dance Studio",
+  "Martial Arts", "Climbing", "Wellness", "Strength Lab", "Hot Yoga", "Movement Co.",
+];
+
+function generatedStudios(): DemoStudio[] {
+  const studios: DemoStudio[] = [];
+  const used = new Set(STUDIOS.map((s) => s.name));
+  for (let index = STUDIOS.length + 1; studios.length + STUDIOS.length < DEMO_STUDIO_COUNT; index++) {
+    const r = (n: number) => random(index * 7919 + n);
+    const name = `${NAME_STARTS[Math.floor(r(1) * NAME_STARTS.length)]} ${NAME_ENDS[Math.floor(r(2) * NAME_ENDS.length)]}`;
+    if (used.has(name)) continue;
+    used.add(name);
+    const size = r(3);
+    const clients = Math.round(300 + size * 5200);
+    studios.push({
+      index,
+      name,
+      portalId: 44000000 + Math.floor(r(4) * 6900000),
+      siteId: 600000 + Math.floor(r(5) * 180000),
+      keyOwner: r(6) < 0.1 ? "studio" : "methoddata",
+      baseDaily: Math.round(12 + size * 230),
+      hubspotDaily: Math.round(1 + size * 28),
+      clients,
+      joinedDaysAgo: r(7) < 0.12 ? Math.floor(r(8) * 80) : undefined,
+      fullSyncDaysAgo: r(9) < 0.25 ? [Math.floor(r(10) * 90)] : undefined,
+      testSyncLoopDaysAgo: r(11) < 0.04 ? [Math.floor(r(12) * 60)] : undefined,
+      errorProneDaysAgo: r(13) < 0.05 ? [Math.floor(r(14) * 60)] : undefined,
+    });
+  }
+  return studios;
+}
+
+const ALL_STUDIOS: DemoStudio[] = [...STUDIOS, ...generatedStudios()];
+
 export function demoTenantId(index: number): string {
   return `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
 }
@@ -111,7 +154,7 @@ function count(list: number[] | undefined, daysAgo: number): number {
 
 function buildRows(now: Date): DemoRow[] {
   const rows: DemoRow[] = [];
-  for (const studio of STUDIOS) {
+  for (const studio of ALL_STUDIOS) {
     for (let ago = DEMO_DAYS - 1; ago >= 0; ago--) {
       if (studio.joinedDaysAgo !== undefined && ago > studio.joinedDaysAgo) continue;
       if (studio.leftDaysAgo !== undefined && ago < studio.leftDaysAgo) continue;
@@ -183,6 +226,17 @@ function buildRows(now: Date): DemoRow[] {
   return rows;
 }
 
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
+
 function monthOf(day: string): string {
   return `${day.slice(0, 7)}-01`;
 }
@@ -193,11 +247,7 @@ function isError(row: DemoRow): number {
 
 /** Same thresholds as the ops_mindbody_usage_flags view. */
 function flagsFrom(rows: DemoRow[]): UsageFlagRow[] {
-  const byKey = new Map<string, DemoRow[]>();
-  for (const row of rows) {
-    const key = `${row.day}|${row.tenant_id}`;
-    byKey.set(key, [...(byKey.get(key) ?? []), row]);
-  }
+  const byKey = groupBy(rows, (row) => `${row.day}|${row.tenant_id}`);
   const flags: UsageFlagRow[] = [];
   for (const [key, group] of byKey) {
     const [day, tenantId] = key.split("|");
@@ -245,11 +295,11 @@ function strip(row: DemoRow): DailyUsageRow {
 
 export function createDemoUsageSource(now = new Date()): OpsUsageSource {
   const rows = buildRows(now);
+  let flags: UsageFlagRow[] | undefined;
 
   return {
     async getMonthlyTotals(): Promise<MonthlyTotals[]> {
-      const months = new Map<string, DemoRow[]>();
-      for (const row of rows) months.set(monthOf(row.day), [...(months.get(monthOf(row.day)) ?? []), row]);
+      const months = groupBy(rows, (row) => monthOf(row.day));
       return [...months.entries()]
         .map(([month, group]) => ({
           month,
@@ -267,11 +317,10 @@ export function createDemoUsageSource(now = new Date()): OpsUsageSource {
     async getTenantUsageForMonth(month: string): Promise<TenantMonthUsage[]> {
       const inMonth = rows.filter((r) => monthOf(r.day) === month);
       const total = inMonth.reduce((s, r) => s + r.calls, 0);
-      const byTenant = new Map<string, DemoRow[]>();
-      for (const row of inMonth) byTenant.set(row.tenant_id!, [...(byTenant.get(row.tenant_id!) ?? []), row]);
+      const byTenant = groupBy(inMonth, (row) => row.tenant_id!);
       return [...byTenant.entries()]
         .map(([tenantId, group]) => {
-          const studio = STUDIOS.find((s) => demoTenantId(s.index) === tenantId)!;
+          const studio = ALL_STUDIOS.find((s) => demoTenantId(s.index) === tenantId)!;
           const calls = group.reduce((s, r) => s + r.calls, 0);
           return {
             month,
@@ -296,13 +345,14 @@ export function createDemoUsageSource(now = new Date()): OpsUsageSource {
     },
 
     async getUsageFlags({ fromDay, tenantId }) {
-      return flagsFrom(rows).filter((f) => f.day >= fromDay && (!tenantId || f.tenant_id === tenantId));
+      flags ??= flagsFrom(rows);
+      return flags.filter((f) => f.day >= fromDay && (!tenantId || f.tenant_id === tenantId));
     },
 
     async getStudioLabels(tenantIds: string[]): Promise<Map<string, StudioLabel>> {
       const labels = new Map<string, StudioLabel>();
       for (const id of tenantIds) {
-        const studio = STUDIOS.find((s) => demoTenantId(s.index) === id);
+        const studio = ALL_STUDIOS.find((s) => demoTenantId(s.index) === id);
         if (!studio) continue;
         const deleted = studio.leftDaysAgo !== undefined;
         labels.set(id, {
@@ -316,7 +366,7 @@ export function createDemoUsageSource(now = new Date()): OpsUsageSource {
     },
 
     async getRecentSyncRunUsage(tenantId: string): Promise<SyncRunUsage[]> {
-      const studio = STUDIOS.find((s) => demoTenantId(s.index) === tenantId);
+      const studio = ALL_STUDIOS.find((s) => demoTenantId(s.index) === tenantId);
       if (!studio) return [];
       const runs: SyncRunUsage[] = [];
       for (const ago of [...(studio.fullSyncDaysAgo ?? [])].sort((a, b) => a - b)) {

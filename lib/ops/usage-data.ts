@@ -119,6 +119,21 @@ export function parseMonth(value: string | undefined): string | null {
   return month >= 1 && month <= 12 ? `${match[1]}-${match[2]}-01` : null;
 }
 
+/** "2026-10-01" → "2026-11-01". */
+export function nextMonth(month: string): string {
+  const date = new Date(`${month}T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Days the month chart shows: the whole month, or up to today for this month. */
+export function monthChartDays(month: string, now = new Date()): number {
+  if (month === currentMonth(now)) return now.getUTCDate();
+  const end = new Date(`${nextMonth(month)}T00:00:00Z`);
+  end.setUTCDate(0);
+  return end.getUTCDate();
+}
+
 export function daysAgo(days: number, now = new Date()): string {
   const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days));
   return date.toISOString().slice(0, 10);

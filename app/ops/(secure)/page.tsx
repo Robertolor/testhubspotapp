@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { requireOperator } from "@/lib/auth/operator";
 import { DailyUsageChart, formatCount } from "@/components/ops/usage-chart";
+import { StudiosTable } from "@/components/ops/studios-table";
 import {
   DemoBanner,
   ErrorNotice,
@@ -20,12 +20,12 @@ import {
   daysAgo,
   dbUsageSource,
   mindbodyPricePerCall,
+  monthChartDays,
+  nextMonth,
   parseMonth,
   projectMonthEnd,
 } from "@/lib/ops/usage-data";
 import { errorMessage } from "@/lib/log/safe";
-
-const CHART_DAYS = 30;
 
 export default async function OpsOverviewPage({
   searchParams,
@@ -35,7 +35,6 @@ export default async function OpsOverviewPage({
   await requireOperator("/ops");
   const params = await searchParams;
   const month = parseMonth(typeof params.month === "string" ? params.month : undefined) ?? currentMonth();
-  const chartFrom = daysAgo(CHART_DAYS - 1);
   const demo = params.demo === "1";
   const source = demo ? createDemoUsageSource() : dbUsageSource;
 
@@ -44,7 +43,7 @@ export default async function OpsOverviewPage({
     const [monthly, tenants, daily, flags] = await Promise.all([
       source.getMonthlyTotals(),
       source.getTenantUsageForMonth(month),
-      source.getDailyUsage({ fromDay: chartFrom }),
+      source.getDailyUsage({ fromDay: month, toDay: nextMonth(month) }),
       source.getUsageFlags({ fromDay: daysAgo(6) }),
     ]);
     const labels = await source.getStudioLabels([
@@ -105,8 +104,8 @@ export default async function OpsOverviewPage({
 
       <section className="rounded-md border border-brand-border bg-white p-5">
         <DailyUsageChart
-          days={dailyCallsByGroup(daily, chartFrom, CHART_DAYS)}
-          caption="All studios, last 30 days, by reason"
+          days={dailyCallsByGroup(daily, month, monthChartDays(month))}
+          caption={`All studios, ${monthLabel(month)}, by day and reason`}
         />
       </section>
 
@@ -115,47 +114,23 @@ export default async function OpsOverviewPage({
         {tenants.length === 0 ? (
           <p className="mt-2 text-sm text-brand-muted">No Mindbody calls recorded this month.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm tabular-nums">
-              <thead className="text-xs text-brand-muted">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">Studio</th>
-                  <th className="py-2 pr-4 font-medium">Portal</th>
-                  <th className="py-2 pr-4 font-medium">Site</th>
-                  <th className="py-2 pr-4 text-right font-medium">Calls</th>
-                  <th className="py-2 pr-4 text-right font-medium">Share</th>
-                  <th className="py-2 pr-4 text-right font-medium">Est. cost</th>
-                  <th className="py-2 pr-4 text-right font-medium">Errors</th>
-                  <th className="py-2 font-medium">Top reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tenants.map((t) => {
-                  const label = t.tenant_id ? labels.get(t.tenant_id) : undefined;
-                  return (
-                    <tr key={t.tenant_id ?? "none"} className="border-t border-brand-border">
-                      <td className="py-2 pr-4">
-                        {t.tenant_id ? (
-                          <Link href={`/ops/studios/${t.tenant_id}${opsQuery({ month, demo })}`} className="font-medium text-brand-link hover:underline">
-                            {label?.name ?? "Studio"}
-                          </Link>
-                        ) : (
-                          <span className="text-brand-muted">No studio</span>
-                        )}
-                      </td>
-                      <td className="py-2 pr-4">{t.portal_id ?? label?.portalId ?? "—"}</td>
-                      <td className="py-2 pr-4">{t.site_id ?? label?.siteId ?? "—"}</td>
-                      <td className="py-2 pr-4 text-right font-medium">{formatCount(t.calls)}</td>
-                      <td className="py-2 pr-4 text-right">{t.share_pct}%</td>
-                      <td className="py-2 pr-4 text-right">{formatUsd(t.methoddata_calls * price)}</td>
-                      <td className="py-2 pr-4 text-right">{formatCount(t.error_calls)}</td>
-                      <td className="py-2 capitalize">{triggerLabel(t.top_trigger)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <StudiosTable
+            rows={tenants.map((t) => {
+              const label = t.tenant_id ? labels.get(t.tenant_id) : undefined;
+              return {
+                key: t.tenant_id ?? "none",
+                href: t.tenant_id ? `/ops/studios/${t.tenant_id}${opsQuery({ month, demo })}` : null,
+                name: t.tenant_id ? (label?.name ?? "Studio") : "No studio",
+                portal: String(t.portal_id ?? label?.portalId ?? "—"),
+                site: String(t.site_id ?? label?.siteId ?? "—"),
+                calls: t.calls,
+                share: `${t.share_pct}%`,
+                cost: formatUsd(t.methoddata_calls * price),
+                errors: t.error_calls,
+                topReason: triggerLabel(t.top_trigger),
+              };
+            })}
+          />
         )}
       </section>
     </>

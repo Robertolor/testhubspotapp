@@ -20,18 +20,13 @@ import {
   daysAgo,
   dbUsageSource,
   mindbodyPricePerCall,
+  monthChartDays,
+  nextMonth,
   parseMonth,
 } from "@/lib/ops/usage-data";
 import { errorMessage } from "@/lib/log/safe";
 
-const CHART_DAYS = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function nextMonth(month: string): string {
-  const date = new Date(`${month}T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() + 1);
-  return date.toISOString().slice(0, 10);
-}
 
 export default async function OpsStudioPage({
   params,
@@ -45,27 +40,25 @@ export default async function OpsStudioPage({
   await requireOperator(`/ops/studios/${tenantId}`);
   const query = await searchParams;
   const month = parseMonth(typeof query.month === "string" ? query.month : undefined) ?? currentMonth();
-  const chartFrom = daysAgo(CHART_DAYS - 1);
   const demo = query.demo === "1";
   const source = demo ? createDemoUsageSource() : dbUsageSource;
 
   let data;
   try {
-    const [labels, monthly, monthRows, chartRows, flags, runs, tenantMonth] = await Promise.all([
+    const [labels, monthly, monthRows, flags, runs, tenantMonth] = await Promise.all([
       source.getStudioLabels([tenantId]),
       source.getMonthlyTotals(),
       source.getDailyUsage({ fromDay: month, toDay: nextMonth(month), tenantId }),
-      source.getDailyUsage({ fromDay: chartFrom, tenantId }),
       source.getUsageFlags({ fromDay: daysAgo(29), tenantId }),
       source.getRecentSyncRunUsage(tenantId),
       source.getTenantUsageForMonth(month),
     ]);
-    data = { labels, monthly, monthRows, chartRows, flags, runs, tenantMonth };
+    data = { labels, monthly, monthRows, flags, runs, tenantMonth };
   } catch (error) {
     return <ErrorNotice message={errorMessage(error)} />;
   }
 
-  const { labels, monthly, monthRows, chartRows, flags, runs, tenantMonth } = data;
+  const { labels, monthly, monthRows, flags, runs, tenantMonth } = data;
   const label = labels.get(tenantId);
   const usage = tenantMonth.find((t) => t.tenant_id === tenantId);
   const price = mindbodyPricePerCall();
@@ -102,7 +95,10 @@ export default async function OpsStudioPage({
       </section>
 
       <section className="rounded-md border border-brand-border bg-white p-5">
-        <DailyUsageChart days={dailyCallsByGroup(chartRows, chartFrom, CHART_DAYS)} caption="Last 30 days, by reason" />
+        <DailyUsageChart
+          days={dailyCallsByGroup(monthRows, month, monthChartDays(month))}
+          caption={`${monthLabel(month)}, by day and reason`}
+        />
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
