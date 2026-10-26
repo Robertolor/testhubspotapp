@@ -2,24 +2,23 @@ import Link from "next/link";
 import { requireOperator } from "@/lib/auth/operator";
 import { DailyUsageChart, formatCount } from "@/components/ops/usage-chart";
 import {
+  DemoBanner,
   ErrorNotice,
   FlagList,
   formatUsd,
   formatUsdPerCall,
   monthLabel,
   MonthPicker,
+  opsQuery,
   StatTile,
   triggerLabel,
 } from "@/components/ops/ops-ui";
+import { createDemoUsageSource } from "@/lib/ops/demo-data";
 import {
   currentMonth,
   dailyCallsByGroup,
   daysAgo,
-  getDailyUsage,
-  getMonthlyTotals,
-  getStudioLabels,
-  getTenantUsageForMonth,
-  getUsageFlags,
+  dbUsageSource,
   mindbodyPricePerCall,
   parseMonth,
   projectMonthEnd,
@@ -37,16 +36,18 @@ export default async function OpsOverviewPage({
   const params = await searchParams;
   const month = parseMonth(typeof params.month === "string" ? params.month : undefined) ?? currentMonth();
   const chartFrom = daysAgo(CHART_DAYS - 1);
+  const demo = params.demo === "1";
+  const source = demo ? createDemoUsageSource() : dbUsageSource;
 
   let data;
   try {
     const [monthly, tenants, daily, flags] = await Promise.all([
-      getMonthlyTotals(),
-      getTenantUsageForMonth(month),
-      getDailyUsage({ fromDay: chartFrom }),
-      getUsageFlags({ fromDay: daysAgo(6) }),
+      source.getMonthlyTotals(),
+      source.getTenantUsageForMonth(month),
+      source.getDailyUsage({ fromDay: chartFrom }),
+      source.getUsageFlags({ fromDay: daysAgo(6) }),
     ]);
-    const labels = await getStudioLabels([
+    const labels = await source.getStudioLabels([
       ...tenants.map((t) => t.tenant_id ?? ""),
       ...flags.map((f) => f.tenant_id ?? ""),
     ]);
@@ -67,6 +68,7 @@ export default async function OpsOverviewPage({
 
   return (
     <>
+      {demo ? <DemoBanner exitHref={`/ops${opsQuery({ month })}`} /> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-brand-ink">Mindbody API usage</h1>
@@ -74,7 +76,7 @@ export default async function OpsOverviewPage({
             Every call the app makes to Mindbody, by studio and reason. Days and months are UTC.
           </p>
         </div>
-        <MonthPicker months={months} selected={month} basePath="/ops" />
+        <MonthPicker months={months} selected={month} basePath="/ops" demo={demo} />
       </div>
 
       <section aria-label={`Totals for ${monthLabel(month)}`} className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -98,7 +100,7 @@ export default async function OpsOverviewPage({
 
       <section className="rounded-md border border-brand-border bg-white p-5">
         <h2 className="mb-3 text-sm font-semibold text-brand-ink">Flags, last 7 days</h2>
-        <FlagList flags={flags} studioName={studioName} />
+        <FlagList flags={flags} studioName={studioName} demo={demo} />
       </section>
 
       <section className="rounded-md border border-brand-border bg-white p-5">
@@ -134,7 +136,7 @@ export default async function OpsOverviewPage({
                     <tr key={t.tenant_id ?? "none"} className="border-t border-brand-border">
                       <td className="py-2 pr-4">
                         {t.tenant_id ? (
-                          <Link href={`/ops/studios/${t.tenant_id}?month=${month.slice(0, 7)}`} className="font-medium text-brand-link hover:underline">
+                          <Link href={`/ops/studios/${t.tenant_id}${opsQuery({ month, demo })}`} className="font-medium text-brand-link hover:underline">
                             {label?.name ?? "Studio"}
                           </Link>
                         ) : (

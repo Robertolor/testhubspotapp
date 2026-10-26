@@ -101,6 +101,36 @@ const now = new Date("2026-10-16T00:00:00Z");
 assert(projectMonthEnd(150, "2026-10-01", now) === 310, "projection scales month-to-date");
 assert(projectMonthEnd(150, "2026-09-01", now) === null, "no projection for past months");
 
+// Demo data (/ops?demo=1): consistent, stable, and shows every kind of flag.
+async function checkDemoData() {
+  const { createDemoUsageSource } = await import("../ops/demo-data");
+  const fixedNow = new Date("2026-10-26T12:00:00Z");
+  const demo = createDemoUsageSource(fixedNow);
+  const monthly = await demo.getMonthlyTotals();
+  assert(monthly.length >= 3, "demo covers at least three months");
+  for (const month of monthly) {
+    const tenants = await demo.getTenantUsageForMonth(month.month);
+    const sum = tenants.reduce((s, t) => s + t.calls, 0);
+    assert(sum === month.calls, `demo ${month.month}: studio totals add up to the month`);
+  }
+  const flags = await demo.getUsageFlags({ fromDay: "2000-01-01" });
+  for (const key of [
+    "over_daily_budget",
+    "repeated_full_syncs",
+    "repeated_test_syncs",
+    "token_storm",
+    "throttled",
+    "high_error_rate",
+    "untagged",
+  ] as const) {
+    assert(flags.some((f) => f[key]), `demo data shows a ${key} flag`);
+  }
+  const again = await createDemoUsageSource(fixedNow).getMonthlyTotals();
+  assert(JSON.stringify(again) === JSON.stringify(monthly), "demo data is stable between loads");
+  const labels = await demo.getStudioLabels((await demo.getTenantUsageForMonth("2026-10-01")).map((t) => t.tenant_id ?? ""));
+  assert(labels.size >= 10, "demo studios have names");
+}
+
 // /ops never uses the studio session, and the proxy gates it.
 const proxy = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
 assert(proxy.includes("isOpsPath(pathname)") && proxy.includes("opsProxy("), "proxy must route /ops separately");
@@ -119,4 +149,9 @@ for (const page of ["app/ops/(secure)/page.tsx", "app/ops/(secure)/studios/[tena
   assert(source.includes("await requireOperator("), `${page} must call requireOperator`);
 }
 
-console.log("operator auth self-check passed");
+checkDemoData()
+  .then(() => console.log("operator auth self-check passed"))
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });

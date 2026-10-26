@@ -256,6 +256,25 @@ export async function getRecentSyncRunUsage(tenantId: string, limit = 10): Promi
   );
 }
 
+/** Where the dashboard reads from: the database, or made-up demo data (lib/ops/demo-data.ts). */
+export interface OpsUsageSource {
+  getMonthlyTotals(): Promise<MonthlyTotals[]>;
+  getTenantUsageForMonth(month: string): Promise<TenantMonthUsage[]>;
+  getDailyUsage(options: { fromDay: string; toDay?: string; tenantId?: string }): Promise<DailyUsageRow[]>;
+  getUsageFlags(options: { fromDay: string; tenantId?: string }): Promise<UsageFlagRow[]>;
+  getStudioLabels(tenantIds: string[]): Promise<Map<string, StudioLabel>>;
+  getRecentSyncRunUsage(tenantId: string): Promise<SyncRunUsage[]>;
+}
+
+export const dbUsageSource: OpsUsageSource = {
+  getMonthlyTotals,
+  getTenantUsageForMonth,
+  getDailyUsage,
+  getUsageFlags,
+  getStudioLabels,
+  getRecentSyncRunUsage: (tenantId) => getRecentSyncRunUsage(tenantId),
+};
+
 /** Rows of [day, group → calls] for every day in the range, zero-filled. */
 export function dailyCallsByGroup(
   rows: DailyUsageRow[],

@@ -46,14 +46,42 @@ export function monthLabel(month: string): string {
   });
 }
 
+/** Query string for /ops links: the month, plus demo=1 while in demo mode. */
+export function opsQuery(options: { month?: string; demo?: boolean }): string {
+  const params = new URLSearchParams();
+  if (options.month) params.set("month", options.month.slice(0, 7));
+  if (options.demo) params.set("demo", "1");
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+export function DemoBanner({ exitHref }: { exitHref: string }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+    >
+      <p>
+        <span className="font-semibold">Demo data.</span> Made-up studios and calls to show how the
+        dashboard behaves. Nothing here is real or stored.
+      </p>
+      <Link href={exitHref} className="font-semibold text-amber-950 underline">
+        Show real data
+      </Link>
+    </div>
+  );
+}
+
 export function MonthPicker({
   months,
   selected,
   basePath,
+  demo = false,
 }: {
   months: string[];
   selected: string;
   basePath: string;
+  demo?: boolean;
 }) {
   if (months.length === 0) return null;
   return (
@@ -61,7 +89,7 @@ export function MonthPicker({
       {months.map((month) => (
         <Link
           key={month}
-          href={`${basePath}?month=${month.slice(0, 7)}`}
+          href={`${basePath}${opsQuery({ month, demo })}`}
           aria-current={month === selected ? "page" : undefined}
           className={
             month === selected
@@ -93,9 +121,11 @@ export function flagLabels(flag: UsageFlagRow): string[] {
 export function FlagList({
   flags,
   studioName,
+  demo = false,
 }: {
   flags: UsageFlagRow[];
   studioName: (tenantId: string | null) => string;
+  demo?: boolean;
 }) {
   if (flags.length === 0) {
     return <p className="text-sm text-brand-muted">Nothing flagged.</p>;
@@ -110,7 +140,7 @@ export function FlagList({
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden />
           <span className="tabular-nums text-brand-muted">{flag.day}</span>
           {flag.tenant_id ? (
-            <Link href={`/ops/studios/${flag.tenant_id}`} className="font-medium text-brand-link hover:underline">
+            <Link href={`/ops/studios/${flag.tenant_id}${opsQuery({ demo })}`} className="font-medium text-brand-link hover:underline">
               {studioName(flag.tenant_id)}
             </Link>
           ) : (

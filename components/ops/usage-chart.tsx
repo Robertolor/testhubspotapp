@@ -27,6 +27,34 @@ function shortDay(day: string): string {
   });
 }
 
+const CHART_HEIGHT_PX = 160;
+
+/**
+ * Pixel heights for one day's stack, bottom first. Segments under a pixel are
+ * dropped (their numbers stay in the tooltip and table), a day with any calls
+ * shows at least 2px, and the 2px surface gap only goes between segments tall
+ * enough to keep their colour readable.
+ */
+export function stackSegments(
+  groups: Record<TriggerGroupKey, number>,
+  max: number
+): { key: TriggerGroupKey; px: number; gapAbove: boolean }[] {
+  const scale = CHART_HEIGHT_PX / Math.max(1, max);
+  const visible = TRIGGER_GROUPS.map((g) => ({ key: g.key, px: groups[g.key] * scale })).filter(
+    (s) => s.px >= 1
+  );
+  const total = TRIGGER_GROUPS.reduce((sum, g) => sum + groups[g.key], 0);
+  if (visible.length === 0 && total > 0) {
+    const biggest = [...TRIGGER_GROUPS].sort((a, b) => groups[b.key] - groups[a.key])[0];
+    return [{ key: biggest.key, px: 2, gapAbove: false }];
+  }
+  return visible.map((s, i) => ({
+    key: s.key,
+    px: Math.max(1, Math.round(s.px)),
+    gapAbove: i > 0 && s.px >= 4 && visible[i - 1].px >= 4,
+  }));
+}
+
 export function UsageLegend() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-muted">
@@ -83,23 +111,17 @@ export function DailyUsageChart({
                   title={tip}
                   className="group flex h-full min-w-0 flex-1 cursor-default flex-col justify-end hover:bg-brand-paper"
                 >
-                  <div
-                    className="flex flex-col-reverse gap-[2px] overflow-hidden rounded-t-[4px]"
-                    style={{ height: `${(d.total / max) * 100}%` }}
-                  >
-                    {TRIGGER_GROUPS.map((g) =>
-                      d.groups[g.key] > 0 ? (
-                        <div
-                          key={g.key}
-                          style={{
-                            flexGrow: d.groups[g.key],
-                            flexBasis: 0,
-                            minHeight: 2,
-                            backgroundColor: GROUP_COLORS[g.key],
-                          }}
-                        />
-                      ) : null
-                    )}
+                  <div className="flex flex-col-reverse overflow-hidden rounded-t-[4px]">
+                    {stackSegments(d.groups, max).map((segment) => (
+                      <div
+                        key={segment.key}
+                        style={{
+                          height: segment.px,
+                          marginTop: segment.gapAbove ? 2 : 0,
+                          backgroundColor: GROUP_COLORS[segment.key],
+                        }}
+                      />
+                    ))}
                   </div>
                 </div>
               );

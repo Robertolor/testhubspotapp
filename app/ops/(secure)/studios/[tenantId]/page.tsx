@@ -3,24 +3,22 @@ import { notFound } from "next/navigation";
 import { requireOperator } from "@/lib/auth/operator";
 import { DailyUsageChart, formatCount } from "@/components/ops/usage-chart";
 import {
+  DemoBanner,
   ErrorNotice,
   FlagList,
   formatUsd,
   monthLabel,
   MonthPicker,
+  opsQuery,
   StatTile,
 } from "@/components/ops/ops-ui";
+import { createDemoUsageSource } from "@/lib/ops/demo-data";
 import {
   callsByPurpose,
   currentMonth,
   dailyCallsByGroup,
   daysAgo,
-  getDailyUsage,
-  getMonthlyTotals,
-  getRecentSyncRunUsage,
-  getStudioLabels,
-  getTenantUsageForMonth,
-  getUsageFlags,
+  dbUsageSource,
   mindbodyPricePerCall,
   parseMonth,
 } from "@/lib/ops/usage-data";
@@ -48,17 +46,19 @@ export default async function OpsStudioPage({
   const query = await searchParams;
   const month = parseMonth(typeof query.month === "string" ? query.month : undefined) ?? currentMonth();
   const chartFrom = daysAgo(CHART_DAYS - 1);
+  const demo = query.demo === "1";
+  const source = demo ? createDemoUsageSource() : dbUsageSource;
 
   let data;
   try {
     const [labels, monthly, monthRows, chartRows, flags, runs, tenantMonth] = await Promise.all([
-      getStudioLabels([tenantId]),
-      getMonthlyTotals(),
-      getDailyUsage({ fromDay: month, toDay: nextMonth(month), tenantId }),
-      getDailyUsage({ fromDay: chartFrom, tenantId }),
-      getUsageFlags({ fromDay: daysAgo(29), tenantId }),
-      getRecentSyncRunUsage(tenantId),
-      getTenantUsageForMonth(month),
+      source.getStudioLabels([tenantId]),
+      source.getMonthlyTotals(),
+      source.getDailyUsage({ fromDay: month, toDay: nextMonth(month), tenantId }),
+      source.getDailyUsage({ fromDay: chartFrom, tenantId }),
+      source.getUsageFlags({ fromDay: daysAgo(29), tenantId }),
+      source.getRecentSyncRunUsage(tenantId),
+      source.getTenantUsageForMonth(month),
     ]);
     data = { labels, monthly, monthRows, chartRows, flags, runs, tenantMonth };
   } catch (error) {
@@ -74,8 +74,9 @@ export default async function OpsStudioPage({
 
   return (
     <>
+      {demo ? <DemoBanner exitHref={`/ops${opsQuery({ month })}`} /> : null}
       <div>
-        <Link href={`/ops?month=${month.slice(0, 7)}`} className="text-sm text-brand-link hover:underline">
+        <Link href={`/ops${opsQuery({ month, demo })}`} className="text-sm text-brand-link hover:underline">
           ← All studios
         </Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
@@ -85,7 +86,7 @@ export default async function OpsStudioPage({
               Portal {label?.portalId ?? "—"} · Mindbody site {label?.siteId ?? "not connected"}
             </p>
           </div>
-          <MonthPicker months={months} selected={month} basePath={`/ops/studios/${tenantId}`} />
+          <MonthPicker months={months} selected={month} basePath={`/ops/studios/${tenantId}`} demo={demo} />
         </div>
       </div>
 
@@ -134,7 +135,7 @@ export default async function OpsStudioPage({
         <section className="rounded-md border border-brand-border bg-white p-5">
           <h2 className="text-sm font-semibold text-brand-ink">Flags, last 30 days</h2>
           <div className="mt-2">
-            <FlagList flags={flags} studioName={() => label?.name ?? "Studio"} />
+            <FlagList flags={flags} studioName={() => label?.name ?? "Studio"} demo={demo} />
           </div>
         </section>
       </div>
