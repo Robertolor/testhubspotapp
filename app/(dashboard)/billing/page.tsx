@@ -9,7 +9,7 @@ import { TermsContent } from "@/components/legal/terms-content";
 import { Card, CardTitle } from "@/components/ui/card";
 import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 import { shouldIncludeCheckoutTrial } from "@/lib/billing/checkout";
-import { loadCheckoutOffers } from "@/lib/billing/checkout-offer";
+import { loadCheckoutOffers, offerPriceLabel } from "@/lib/billing/checkout-offer";
 import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
 import { getCurrentTerms } from "@/lib/terms/document";
 import { getSupportEmail } from "@/lib/support";
@@ -77,6 +77,8 @@ export default async function BillingPage({
       ])
     : [{ monthly: null, yearly: null }, null];
   const terms = getCurrentTerms();
+  // The price text below comes from the same Stripe price as the checkout button.
+  const listOffer = offers.monthly?.terms ?? offers.yearly?.terms ?? null;
 
   return (
     <div className="space-y-6">
@@ -139,11 +141,13 @@ export default async function BillingPage({
           </div>
         ) : (
           <p className="text-sm text-slate-700">
-            You do not have a trial or subscription yet. Start a 14-day trial,
-            then $150/month per HubSpot portal. A card is required. You will
-            not be charged today. After 14 days Stripe charges the card unless
-            you cancel. Uninstalling from HubSpot turns off sync; reinstall
-            within {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
+            {listOffer?.trialDays
+              ? `You do not have a trial or subscription yet. Start a ${listOffer.trialDays}-day trial, then ${offerPriceLabel(listOffer)} per HubSpot portal. A card is required. You will not be charged today. After ${listOffer.trialDays} days Stripe charges the card unless you cancel.`
+              : listOffer
+                ? `You do not have a subscription yet. It costs ${offerPriceLabel(listOffer)} per HubSpot portal, charged when you subscribe, until you cancel.`
+                : "You do not have a trial or subscription yet. A card is required."}{" "}
+            Uninstalling from HubSpot turns off sync; reinstall within{" "}
+            {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
           </p>
         )}
 

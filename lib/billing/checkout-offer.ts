@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { logAppError, logAppWarn } from "@/lib/log/safe";
-import type { CheckoutOfferTerms } from "@/lib/terms/wording";
+import { formatOfferAmount, type CheckoutOfferTerms } from "@/lib/terms/wording";
 import {
   getBillingTrialDays,
   getStripePriceId,
@@ -80,6 +80,32 @@ export async function getCheckoutOffer(
     });
   }
   return { checkoutInterval, priceId, terms };
+}
+
+/** "$150/month" (or whatever the Stripe price is) for an offer. */
+export function offerPriceLabel(terms: CheckoutOfferTerms): string {
+  return `${formatOfferAmount(terms.amountCents, terms.currency)}/${terms.interval}`;
+}
+
+/**
+ * The list price for page text (home, setup, setup guide), read from the same
+ * Stripe price Checkout charges, so changing the price in Stripe changes the
+ * text. null when Stripe can't be reached; callers then leave the amount out.
+ */
+export async function getListPrice(): Promise<{
+  price: string;
+  trialDays: number;
+} | null> {
+  try {
+    const offer = await getCheckoutOffer("monthly", true);
+    return {
+      price: offerPriceLabel(offer.terms),
+      trialDays: offer.terms.trialDays ?? getBillingTrialDays(),
+    };
+  } catch (error) {
+    logAppError("list_price", error);
+    return null;
+  }
 }
 
 /** For the Billing page: an offer that can't be loaded is null, and its button isn't shown. */

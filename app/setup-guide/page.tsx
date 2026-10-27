@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { HUBSPOT_SCOPES } from "@/lib/hubspot/config";
 import { APP_NAME } from "@/lib/brand";
+import { getListPrice } from "@/lib/billing/checkout-offer";
 import { SUPPORT_FIRST_RESPONSE } from "@/lib/legal";
 import { getSupportEmail } from "@/lib/support";
 import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
@@ -13,8 +14,12 @@ export const metadata: Metadata = {
 
 const scopeList = HUBSPOT_SCOPES.split(" ").filter((s) => s !== "oauth");
 
-export default function SetupGuidePage() {
+// Re-read the Stripe price every 10 minutes instead of only at build time.
+export const revalidate = 600;
+
+export default async function SetupGuidePage() {
   const email = getSupportEmail();
+  const listPrice = await getListPrice();
 
   return (
     <div className="flex flex-1 bg-slate-50 px-6 py-12">
@@ -137,9 +142,9 @@ export default function SetupGuidePage() {
               staff login allowed to use the API
             </li>
             <li>
-              A payment method to start a 14-day trial. After the trial, Stripe
-              charges $150 per month per HubSpot portal unless you cancel on
-              Billing
+              {listPrice
+                ? `A payment method to start a ${listPrice.trialDays}-day trial. After the trial, Stripe charges ${listPrice.price} per HubSpot portal unless you cancel on Billing`
+                : "A payment method to start the free trial. After the trial, Stripe charges the monthly price shown on Billing per HubSpot portal unless you cancel on Billing"}
             </li>
           </ul>
           <p>
