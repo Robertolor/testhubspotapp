@@ -214,7 +214,10 @@ function TermsDialogBody({
         role="region"
         aria-label="Terms and Conditions, full text"
         tabIndex={0}
-        className="max-h-[40vh] min-h-32 overflow-y-auto overscroll-contain rounded-md border border-brand-border bg-slate-50 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+        // relative: the links' sr-only hints are absolutely positioned and must
+        // stay inside this box, or they stretch the dialog's scroll height.
+        // On short screens (phones sideways, 400% zoom) the whole dialog scrolls instead.
+        className="relative max-h-[40vh] min-h-32 overflow-y-auto overscroll-contain rounded-md border border-brand-border bg-slate-50 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent [@media(max-height:500px)]:max-h-none [@media(max-height:500px)]:min-h-0 [@media(max-height:500px)]:overflow-visible"
       >
         <div className="space-y-6 text-sm text-slate-700">{terms.content}</div>
         <div ref={endRef} aria-hidden className="h-px" />
