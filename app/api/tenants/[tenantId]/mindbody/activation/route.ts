@@ -28,7 +28,8 @@ export async function POST(
   }
 
   try {
-    // Switching to activation removes any legacy pasted key and staff login.
+    // Switching to activation removes any legacy pasted key and staff login, and
+    // the previous site's name (the check looks the name up again once approved).
     const { error } = await getSupabase()
       .from("mindbody_accounts")
       .upsert(
@@ -42,6 +43,7 @@ export async function POST(
           staff_password_encrypted: null,
           access_token_encrypted: null,
           oauth_expires_at: null,
+          site_name: null,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "tenant_id" }

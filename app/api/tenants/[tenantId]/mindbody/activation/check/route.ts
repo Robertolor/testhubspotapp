@@ -5,6 +5,7 @@ import { logAppError, logAppWarn } from "@/lib/log/safe";
 import { verifyMindbodyActivation } from "@/lib/mindbody/activation";
 import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
 import { isActivationAccount } from "@/lib/mindbody/connection";
+import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
 import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription } from "@/lib/mindbody/webhooks-subscribe";
 
@@ -53,6 +54,14 @@ async function checkActivation(tenantId: string) {
     } catch (e) {
       webhookWarning = e instanceof Error ? e.message : "Mindbody webhook subscription failed";
       logAppWarn("mindbody_activation", { tenantId, outcome: "webhook_subscribe_failed" });
+    }
+
+    // Save the studio name for the Terms pop-up now that we have access. Best
+    // effort, capped at 5 seconds, and skipped once a name is saved.
+    try {
+      await getStudioNameForTerms(tenantId);
+    } catch {
+      logAppWarn("mindbody_activation", { tenantId, outcome: "site_name_failed" });
     }
 
     return NextResponse.json({ ok: true, connected: true, message: result.message, webhookWarning });
