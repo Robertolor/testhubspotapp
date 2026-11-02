@@ -12,6 +12,7 @@ import { getBillingSubscriptionRow } from "@/lib/billing/subscription";
 import { clientIp } from "@/lib/http/rate-limit";
 import { DPA_VERSION_ID } from "@/lib/legal";
 import { logAppError, logAppInfo, logAppWarn, errorMessage } from "@/lib/log/safe";
+import { CONNECT_MINDBODY_FIRST, isTenantMindbodyConnected } from "@/lib/mindbody/require";
 import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
 import {
   appBuildLabel,
@@ -37,6 +38,23 @@ export async function POST(request: NextRequest) {
   if (isStripeStatusEntitled(existing?.status)) {
     return NextResponse.json(
       { error: "An active trial or subscription already exists.", billingPath: "/billing" },
+      { status: 409 }
+    );
+  }
+
+  let mindbodyConnected: boolean;
+  try {
+    mindbodyConnected = await isTenantMindbodyConnected(session.tenantId);
+  } catch (error) {
+    logAppError("checkout_mindbody", error, { tenantId: session.tenantId });
+    return NextResponse.json(
+      { error: "Checkout is unavailable right now. Please try again later." },
+      { status: 503 }
+    );
+  }
+  if (!mindbodyConnected) {
+    return NextResponse.json(
+      { error: CONNECT_MINDBODY_FIRST, settingsPath: "/settings" },
       { status: 409 }
     );
   }

@@ -66,6 +66,12 @@ const routes = join(process.cwd(), "app/api/tenants/[tenantId]/mindbody/activati
 assert(readFileSync(join(routes, "route.ts"), "utf8").includes("site_name: null"), "a new Site ID clears the old name");
 assert(readFileSync(join(routes, "check/route.ts"), "utf8").includes("getStudioNameForTerms("), "approval saves the name");
 
+// Checkout waits for Mindbody, on the server and on the Billing page.
+for (const file of ["app/api/billing/checkout/route.ts", "app/(dashboard)/billing/page.tsx"]) {
+  const source = readFileSync(join(process.cwd(), file), "utf8");
+  assert(source.includes("isTenantMindbodyConnected("), `${file} must require Mindbody before checkout`);
+}
+
 // Studio name for the Terms pop-up. Fake Supabase and Mindbody: every request
 // goes through this fetch stub, so the check needs no network and no real keys.
 async function studioNameChecks() {

@@ -13,6 +13,14 @@ export function isMindbodyReadyForSync(
   return isMindbodyConnected(account);
 }
 
+/** Checkout waits for this, so the Terms pop-up can name the studio and the trial starts once sync can work. */
+export async function isTenantMindbodyConnected(tenantId: string): Promise<boolean> {
+  return isMindbodyConnected(await getMindbodyAccountByTenant(tenantId));
+}
+
+export const CONNECT_MINDBODY_FIRST =
+  "Connect Mindbody first. Your free trial starts once MethodData can sync your studio.";
+
 export async function requireMindbodyConfigured(
   tenantId: string
 ): Promise<NextResponse | null> {

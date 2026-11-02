@@ -10,6 +10,8 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 import { shouldIncludeCheckoutTrial } from "@/lib/billing/checkout";
 import { loadCheckoutOffers, offerPriceLabel } from "@/lib/billing/checkout-offer";
+import Link from "next/link";
+import { CONNECT_MINDBODY_FIRST, isTenantMindbodyConnected } from "@/lib/mindbody/require";
 import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
 import { getCurrentTerms } from "@/lib/terms/document";
 import { getSupportEmail } from "@/lib/support";
@@ -61,7 +63,10 @@ export default async function BillingPage({
   ]);
 
   const status = display.stripeStatus;
-  const canCheckout = !isStripeStatusEntitled(status);
+  // Checkout waits for Mindbody: the Terms pop-up names the studio, and the trial starts once sync can work.
+  const needsMindbody =
+    !isStripeStatusEntitled(status) && !(await isTenantMindbodyConnected(session.tenantId));
+  const canCheckout = !isStripeStatusEntitled(status) && !needsMindbody;
   const includeTrial = shouldIncludeCheckoutTrial(status);
   const supportEmail = getSupportEmail();
   const canCancel =
@@ -158,6 +163,15 @@ export default async function BillingPage({
         {display.card ? (
           <p className="text-sm text-slate-600">
             {formatCardBrand(display.card.brand)} ending in {display.card.last4}
+          </p>
+        ) : null}
+
+        {needsMindbody ? (
+          <p className="rounded-md border border-brand-border bg-brand-paper px-4 py-3 text-sm text-brand-ink">
+            {CONNECT_MINDBODY_FIRST}{" "}
+            <Link href="/settings" className="font-semibold text-brand-accent underline">
+              Connect Mindbody in Settings
+            </Link>
           </p>
         ) : null}
 
