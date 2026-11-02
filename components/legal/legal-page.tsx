@@ -3,14 +3,17 @@ import Link from "next/link";
 export function LegalPage({
   title,
   dateLine,
+  actions,
   children,
 }: {
   title: string;
   dateLine: string;
+  /** Shown under the date line on screen, never on paper (print, download). */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-1 bg-slate-50 px-6 py-12">
+    <div className="flex flex-1 bg-slate-50 px-6 py-12 print:bg-white print:p-0">
       <article className="mx-auto min-w-0 max-w-2xl space-y-8 text-slate-700">
         <header className="space-y-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-brand-link">
@@ -20,9 +23,14 @@ export function LegalPage({
             {title}
           </h1>
           <p className="text-sm text-slate-500">{dateLine}</p>
+          {actions ? (
+            <div className="flex flex-wrap items-center gap-3 pt-2 print:hidden">
+              {actions}
+            </div>
+          ) : null}
         </header>
         {children}
-        <p className="text-sm">
+        <p className="text-sm print:hidden">
           <Link href="/" className="text-brand-link hover:underline">
             ← Back to home
           </Link>
@@ -35,18 +43,28 @@ export function LegalPage({
 export function LegalSection({
   number,
   title,
+  level = 2,
   children,
 }: {
   number?: string;
   title: string;
+  /** 3 when the section sits under another heading, as in the Terms pop-up. */
+  level?: 2 | 3;
   children: React.ReactNode;
 }) {
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold text-slate-900">
+      <Heading
+        className={
+          level === 3
+            ? "text-base font-semibold text-slate-900"
+            : "text-lg font-semibold text-slate-900"
+        }
+      >
         {number ? `${number} ` : null}
         {title}
-      </h2>
+      </Heading>
       {children}
     </section>
   );
@@ -100,22 +118,40 @@ export function LegalTable({
 
 export function LegalLink({
   href,
+  newTab = false,
   children,
 }: {
   href: string;
+  /** Open pages in a new tab, so a pop-up showing the text stays open. */
+  newTab?: boolean;
   children: React.ReactNode;
 }) {
   const className = "font-medium text-brand-link hover:underline";
-  if (href.startsWith("mailto:") || href.startsWith("http")) {
+  if (href.startsWith("mailto:")) {
     return (
       <a href={href} className={className}>
         {children}
       </a>
     );
   }
+  const tabProps = newTab
+    ? { target: "_blank", rel: "noopener noreferrer" }
+    : {};
+  const newTabHint = newTab ? (
+    <span className="sr-only"> (opens in a new tab)</span>
+  ) : null;
+  if (href.startsWith("http")) {
+    return (
+      <a href={href} className={className} {...tabProps}>
+        {children}
+        {newTabHint}
+      </a>
+    );
+  }
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={className} {...tabProps}>
       {children}
+      {newTabHint}
     </Link>
   );
 }

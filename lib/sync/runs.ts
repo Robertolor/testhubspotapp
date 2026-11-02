@@ -1,4 +1,5 @@
 import { getSupabase } from "@/lib/db/client";
+import { setMindbodyUsageSyncRun } from "@/lib/mindbody/usage-context";
 import { encryptStoredText, decryptSyncEventRow } from "@/lib/crypto/stored-text";
 import type {
   EntityType,
@@ -27,6 +28,7 @@ export async function createSyncRun(
     .single();
 
   if (error) throw error;
+  setMindbodyUsageSyncRun(data.id as string);
   return data.id as string;
 }
 

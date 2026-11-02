@@ -1,9 +1,8 @@
 import { encryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
-import {
-  getMindbodyDeveloperApiKey,
-  MINDBODY_WEBHOOKS_API,
-} from "@/lib/mindbody/config";
+import { getMindbodyDeveloperApiKey } from "@/lib/mindbody/config";
+import { mindbodyFetch } from "@/lib/mindbody/http";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import {
   isMindbodySiteLockedDown,
   webhookEventIdsForSite,
@@ -58,10 +57,12 @@ async function remoteSubscriptionMatches(
   webhookUrl: string,
   eventIds: readonly string[]
 ): Promise<boolean> {
-  const res = await fetch(
-    `${MINDBODY_WEBHOOKS_API}/subscriptions/${subscriptionId}`,
-    { headers: { "API-Key": apiKey } }
-  );
+  const res = await mindbodyFetch({
+    api: "push",
+    method: "GET",
+    path: `/subscriptions/${subscriptionId}`,
+    apiKey,
+  });
   if (!res.ok) return false;
 
   const data = (await res.json()) as SubscriptionResponse;
@@ -90,8 +91,11 @@ function productionWebhookUrl(siteId: number): string {
 async function listRemoteSubscriptions(
   apiKey: string
 ): Promise<SubscriptionResponse[]> {
-  const res = await fetch(`${MINDBODY_WEBHOOKS_API}/subscriptions`, {
-    headers: { "API-Key": apiKey },
+  const res = await mindbodyFetch({
+    api: "push",
+    method: "GET",
+    path: "/subscriptions",
+    apiKey,
   });
   if (!res.ok) return [];
 
@@ -103,9 +107,11 @@ async function deleteRemoteSubscription(
   subscriptionId: string,
   apiKey: string
 ): Promise<void> {
-  await fetch(`${MINDBODY_WEBHOOKS_API}/subscriptions/${subscriptionId}`, {
+  await mindbodyFetch({
+    api: "push",
     method: "DELETE",
-    headers: { "API-Key": apiKey },
+    path: `/subscriptions/${subscriptionId}`,
+    apiKey,
   });
 }
 
@@ -133,7 +139,9 @@ async function deleteRemoteSubscriptionsForTenant(
 export async function removeMindbodyWebhookSubscriptions(
   tenantId: string
 ): Promise<void> {
-  await deleteRemoteSubscriptionsForTenant(tenantId, getMindbodyDeveloperApiKey());
+  await withMindbodyUsage({ trigger: "tenant_delete", tenantId }, () =>
+    deleteRemoteSubscriptionsForTenant(tenantId, getMindbodyDeveloperApiKey())
+  );
 }
 
 export async function getMindbodyWebhookSubscriptionStatus(
@@ -190,18 +198,18 @@ export async function ensureMindbodyWebhookSubscription(
 
   await deleteRemoteSubscriptionsForTenant(tenantId, apiKey);
 
-  const createRes = await fetch(`${MINDBODY_WEBHOOKS_API}/subscriptions`, {
+  const createRes = await mindbodyFetch({
+    api: "push",
     method: "POST",
-    headers: {
-      "API-Key": apiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+    path: "/subscriptions",
+    apiKey,
+    tenantId,
+    body: {
       eventIds: [...eventIds],
       eventSchemaVersion: 1,
       referenceId: referenceIdFor(tenantId),
       webhookUrl,
-    }),
+    },
   });
 
   if (!createRes.ok) {
@@ -213,21 +221,18 @@ export async function ensureMindbodyWebhookSubscription(
   const sub = (await createRes.json()) as SubscriptionResponse;
   const subscriptionId = subscriptionIdFrom(sub);
 
-  const patchRes = await fetch(
-    `${MINDBODY_WEBHOOKS_API}/subscriptions/${subscriptionId}`,
-    {
-      method: "PATCH",
-      headers: {
-        "API-Key": apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        Status: "Active",
-        webhookUrl,
-        eventIds: [...eventIds],
-      }),
-    }
-  );
+  const patchRes = await mindbodyFetch({
+    api: "push",
+    method: "PATCH",
+    path: `/subscriptions/${subscriptionId}`,
+    apiKey,
+    tenantId,
+    body: {
+      Status: "Active",
+      webhookUrl,
+      eventIds: [...eventIds],
+    },
+  });
 
   if (!patchRes.ok) {
     throw new Error(

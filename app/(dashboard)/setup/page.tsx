@@ -3,6 +3,7 @@ import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getSession } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/db/client";
 import { getTenantEntitlement } from "@/lib/billing/entitlement";
+import { getListPrice } from "@/lib/billing/checkout-offer";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +11,7 @@ export default async function SetupPage() {
   const session = await getSession();
   if (!session) return null;
 
-  const [{ data: mindbody }, { data: settings }, entitlement] = await Promise.all([
+  const [{ data: mindbody }, { data: settings }, entitlement, listPrice] = await Promise.all([
     getSupabase()
       .from("mindbody_accounts")
       .select("site_id")
@@ -22,6 +23,7 @@ export default async function SetupPage() {
       .eq("tenant_id", session.tenantId)
       .single(),
     getTenantEntitlement(session.tenantId),
+    getListPrice(),
   ]);
 
   const steps = [
@@ -48,8 +50,9 @@ export default async function SetupPage() {
             entitlement.reason === "subscription_past_due")
       ),
       title: "Start billing trial",
-      detail:
-        `Add a card to start 14 days free. After that Stripe charges $150/month unless you cancel. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`,
+      detail: listPrice
+        ? `Add a card to start ${listPrice.trialDays} days free. After that Stripe charges ${listPrice.price} unless you cancel. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`
+        : `Add a card to start your free trial on Billing. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`,
     },
   ];
 

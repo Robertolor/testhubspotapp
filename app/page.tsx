@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { safeAppPath } from "@/lib/auth/safe-path";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
+import { getListPrice } from "@/lib/billing/checkout-offer";
 
 export default async function HomePage({
   searchParams,
@@ -17,6 +18,8 @@ export default async function HomePage({
     redirect(safeAppPath(params.redirect));
   }
 
+  const listPrice = await getListPrice();
+
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-brand-paper px-6 py-16">
       <div className="max-w-lg text-center">
@@ -29,8 +32,11 @@ export default async function HomePage({
         <p className="mt-4 text-lg text-brand-muted">
           Sync contacts and deals between Mindbody and HubSpot. Install via
           OAuth, add your Mindbody API credentials, and configure sync direction
-          per client. Billing is $150/month per HubSpot portal after a 14-day
-          trial. A card is required; you are not charged on day one.
+          per client.{" "}
+          {listPrice
+            ? `Billing is ${listPrice.price} per HubSpot portal after a ${listPrice.trialDays}-day trial.`
+            : "Billing is per HubSpot portal after a free trial."}{" "}
+          A card is required; you are not charged on day one.
         </p>
 
         {params.deleted === "1" ? (

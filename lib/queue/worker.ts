@@ -7,6 +7,7 @@ import { runTestSync } from "@/lib/sync/test-sync";
 import { decryptWebhookPayload } from "@/lib/crypto/payload";
 import { isSyncPaused } from "@/lib/ops/switches";
 import { holdDelivery } from "@/lib/queue/hold";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 
 type DeliveryRow = {
   id: string;
@@ -111,26 +112,45 @@ export async function processQueueMessage(
         );
         return;
       }
-      await processWebhookDelivery({
-        tenantId: message.tenantId,
-        source: delivery.source,
-        deliveryId: delivery.id,
-        payload: decryptWebhookPayload(delivery.payload),
-      });
+      await withMindbodyUsage(
+        {
+          trigger:
+            message.jobType === "replay_webhook"
+              ? "replay"
+              : `${delivery.source}_webhook`,
+          tenantId: message.tenantId,
+          deliveryId: delivery.id,
+        },
+        () =>
+          processWebhookDelivery({
+            tenantId: message.tenantId,
+            source: delivery.source,
+            deliveryId: delivery.id,
+            payload: decryptWebhookPayload(delivery.payload),
+          })
+      );
       return;
     }
     case "backfill": {
       if (!message.entityType) {
         throw new Error("entityType is required for backfill jobs");
       }
-      await runBackfill(message.tenantId, message.entityType);
+      const entityType = message.entityType;
+      await withMindbodyUsage(
+        { trigger: "manual_full_sync", tenantId: message.tenantId },
+        () => runBackfill(message.tenantId, entityType)
+      );
       return;
     }
     case "test_sync": {
       if (!message.entityType) {
         throw new Error("entityType is required for test_sync jobs");
       }
-      await runTestSync(message.tenantId, message.entityType);
+      const entityType = message.entityType;
+      await withMindbodyUsage(
+        { trigger: "test_sync", tenantId: message.tenantId },
+        () => runTestSync(message.tenantId, entityType)
+      );
       return;
     }
     default: {

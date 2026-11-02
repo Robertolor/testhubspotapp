@@ -5,9 +5,13 @@ import {
   BillingPeriodEndButtons,
   StripePortalButton,
 } from "@/components/billing-actions";
+import { TermsContent } from "@/components/legal/terms-content";
 import { Card, CardTitle } from "@/components/ui/card";
-import { hasYearlyPrice, isBillingEnforcementEnabled } from "@/lib/billing/config";
+import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 import { shouldIncludeCheckoutTrial } from "@/lib/billing/checkout";
+import { loadCheckoutOffers, offerPriceLabel } from "@/lib/billing/checkout-offer";
+import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
+import { getCurrentTerms } from "@/lib/terms/document";
 import { getSupportEmail } from "@/lib/support";
 import { loadBillingDisplay } from "@/lib/billing/display";
 import { isStripeStatusEntitled } from "@/lib/billing/entitlement";
@@ -65,6 +69,16 @@ export default async function BillingPage({
   const continuation = continuationCopy(display);
   const accessUntilDate =
     status === "trialing" ? display.trialEndsAt : display.currentPeriodEnd;
+  // The Terms pop-up needs the real offer and the studio name only when checkout is offered.
+  const [offers, studioName] = canCheckout
+    ? await Promise.all([
+        loadCheckoutOffers(includeTrial),
+        getStudioNameForTerms(session.tenantId),
+      ])
+    : [{ monthly: null, yearly: null }, null];
+  const terms = getCurrentTerms();
+  // The price text below comes from the same Stripe price as the checkout button.
+  const listOffer = offers.monthly?.terms ?? offers.yearly?.terms ?? null;
 
   return (
     <div className="space-y-6">
@@ -127,11 +141,13 @@ export default async function BillingPage({
           </div>
         ) : (
           <p className="text-sm text-slate-700">
-            You do not have a trial or subscription yet. Start a 14-day trial,
-            then $150/month per HubSpot portal. A card is required. You will
-            not be charged today. After 14 days Stripe charges the card unless
-            you cancel. Uninstalling from HubSpot turns off sync; reinstall
-            within {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
+            {listOffer?.trialDays
+              ? `You do not have a trial or subscription yet. Start a ${listOffer.trialDays}-day trial, then ${offerPriceLabel(listOffer)} per HubSpot portal. A card is required. You will not be charged today. After ${listOffer.trialDays} days Stripe charges the card unless you cancel.`
+              : listOffer
+                ? `You do not have a subscription yet. It costs ${offerPriceLabel(listOffer)} per HubSpot portal, charged when you subscribe, until you cancel.`
+                : "You do not have a trial or subscription yet. A card is required."}{" "}
+            Uninstalling from HubSpot turns off sync; reinstall within{" "}
+            {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
           </p>
         )}
 
@@ -147,8 +163,17 @@ export default async function BillingPage({
 
         <BillingCheckoutButtons
           canCheckout={canCheckout}
-          includeTrial={includeTrial}
-          showYearly={hasYearlyPrice()}
+          offers={{
+            monthly: offers.monthly?.terms ?? null,
+            yearly: offers.yearly?.terms ?? null,
+          }}
+          studioName={studioName}
+          terms={{
+            versionId: terms.versionId,
+            versionLine: terms.versionLine,
+            sha256: terms.sha256,
+            content: <TermsContent headingLevel={3} linksInNewTab />,
+          }}
         />
       </Card>
 

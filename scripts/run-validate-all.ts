@@ -17,6 +17,9 @@ const npmScriptChecks = [
   "validate:lockdown",
   "validate:tenant-delete",
   "validate:ops-switches",
+  "validate:terms",
+  "validate:mindbody-usage",
+  "validate:ops-auth",
   "validate:mindbody-activation",
 ] as const;
 

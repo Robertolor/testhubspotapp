@@ -9,7 +9,7 @@ import {
 import { APP_NAME } from "@/lib/brand";
 import {
   BUSINESS_ADDRESS,
-  LEGAL_LAST_UPDATED,
+  DPA_VERSION_LINE,
   LEGAL_OPERATOR,
 } from "@/lib/legal";
 import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
@@ -28,7 +28,7 @@ export default function DpaPage() {
   return (
     <LegalPage
       title="Data Processing Addendum"
-      dateLine={`Version 1.0 · Last updated ${LEGAL_LAST_UPDATED}`}
+      dateLine={DPA_VERSION_LINE}
     >
       <LegalSection number="1" title="About this addendum">
         <p>

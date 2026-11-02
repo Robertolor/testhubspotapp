@@ -1,14 +1,14 @@
 import {
   getMindbodyDeveloperApiKey,
   getMindbodySourceCredentials,
-  MINDBODY_PUBLIC_API,
 } from "@/lib/mindbody/config";
+import { mindbodyFetch } from "@/lib/mindbody/http";
 import { testMindbodyStaffConnection } from "@/lib/mindbody/tokens";
 
 /**
  * Mindbody site activation: the studio owner approves MethodData for their site
  * (link or code), then we use MethodData's own key and source login for that site.
- * https://developers.mindbodyonline.com — "Accessing Business Data From Mindbody".
+ * Mindbody developer docs: "Accessing Business Data From Mindbody".
  */
 
 export interface MindbodyActivation {
@@ -41,13 +41,12 @@ export function parseActivationResponse(status: number, body: unknown): Activati
 }
 
 export async function requestMindbodyActivation(siteId: number): Promise<ActivationLinkResult> {
-  const res = await fetch(`${MINDBODY_PUBLIC_API}/site/activationcode`, {
-    headers: {
-      "Api-Key": getMindbodyDeveloperApiKey(),
-      SiteId: String(siteId),
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(30_000),
+  const res = await mindbodyFetch({
+    api: "public",
+    method: "GET",
+    path: "/site/activationcode",
+    apiKey: getMindbodyDeveloperApiKey(),
+    siteId,
   });
   const body = await res.json().catch(() => null);
   return parseActivationResponse(res.status, body);
