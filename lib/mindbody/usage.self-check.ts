@@ -188,6 +188,10 @@ async function main() {
   assert((worker.match(/withMindbodyUsage\(/g) ?? []).length >= 3, "worker.ts must tag every job type");
   const runs = readFileSync(join(root, "lib/sync/runs.ts"), "utf8");
   assert(runs.includes("setMindbodyUsageSyncRun("), "createSyncRun must link calls to the run");
+  for (const route of ["activation/route.ts", "activation/check/route.ts"]) {
+    const source = readFileSync(join(root, "app/api/tenants/[tenantId]/mindbody", route), "utf8");
+    assert(source.includes('trigger: "activation"'), `mindbody/${route} must tag its calls as activation`);
+  }
 
   console.log("mindbody usage self-check passed");
 }

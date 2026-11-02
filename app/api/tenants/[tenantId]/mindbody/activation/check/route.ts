@@ -5,6 +5,7 @@ import { logAppError, logAppWarn } from "@/lib/log/safe";
 import { verifyMindbodyActivation } from "@/lib/mindbody/activation";
 import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
 import { isActivationAccount } from "@/lib/mindbody/connection";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription } from "@/lib/mindbody/webhooks-subscribe";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,11 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Every Mindbody call a check makes (token, client probe, webhooks) is metered as activation.
+  return withMindbodyUsage({ trigger: "activation", tenantId }, () => checkActivation(tenantId));
+}
+
+async function checkActivation(tenantId: string) {
   try {
     const account = await getMindbodyAccountByTenant(tenantId);
     if (!account || !isActivationAccount(account)) {

@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/db/client";
 import { logAppError } from "@/lib/log/safe";
 import { requestMindbodyActivation } from "@/lib/mindbody/activation";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,9 @@ export async function POST(
       );
     if (error) throw error;
 
-    const result = await requestMindbodyActivation(siteId);
+    const result = await withMindbodyUsage({ trigger: "activation", tenantId }, () =>
+      requestMindbodyActivation(siteId)
+    );
     if (!result.ok) {
       // The Site ID is saved; the owner may already have approved us (or it is the sandbox).
       return NextResponse.json({ ok: true, siteId, activation: null, warning: result.message });
