@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { BillingRequiredNotice } from "@/components/billing-required-notice";
 import { DeleteDataCard } from "@/components/delete-data-card";
+import { MindbodyActivation } from "@/components/mindbody-activation";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import {
@@ -47,6 +48,9 @@ interface SettingsData {
     staffUsername?: string;
     staffConfigured?: boolean;
     staffPasswordConfigured?: boolean;
+    connectionMode?: "staff" | "activation";
+    activatedAt?: string | null;
+    connected?: boolean;
   };
   hubspot?: { portalId: number; hubDomain: string | null };
 }
@@ -138,13 +142,19 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
   const [backfillFeedback, setBackfillFeedback] = useState<string | null>(null);
   const [backfillNeedsBilling, setBackfillNeedsBilling] = useState(false);
   const [editingCredentials, setEditingCredentials] = useState(false);
+  const [connectingAnew, setConnectingAnew] = useState(false);
 
   const actionBusy = pendingAction !== null;
-  const mindbodyReady = Boolean(
-    data?.mindbody?.configured &&
-      data.mindbody.staffConfigured &&
-      data.mindbody.staffPasswordConfigured
-  );
+  const mindbodyReady =
+    data?.mindbody?.connected ??
+    Boolean(
+      data?.mindbody?.configured &&
+        data.mindbody.staffConfigured &&
+        data.mindbody.staffPasswordConfigured
+    );
+  const activationMode = data?.mindbody?.connectionMode === "activation";
+  // Studios already connected with a staff login keep that view; everyone else approves in Mindbody.
+  const legacyStaffConnected = mindbodyReady && !activationMode;
   const showCredentialForm = !mindbodyReady || editingCredentials;
   const hubspotConnected = Boolean(data?.hubspot);
   const pipelineOptionsForUi = useMemo(
@@ -516,7 +526,40 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
 
       <Card>
         <CardTitle>Mindbody</CardTitle>
-        {mindbodyReady && !showCredentialForm ? (
+        {!data ? (
+          <p className="mt-2 text-sm text-slate-500">Loading…</p>
+        ) : !legacyStaffConnected || connectingAnew ? (
+          mindbodyReady && !connectingAnew ? (
+            <>
+              <p className="mt-2 text-sm text-slate-600">
+                Connected · Site {data.mindbody?.siteId} · approved in Mindbody
+              </p>
+              <div className="mt-4">
+                <Button
+                  variant="secondary"
+                  onClick={() => setConnectingAnew(true)}
+                  disabled={actionBusy}
+                >
+                  Change Site ID
+                </Button>
+              </div>
+            </>
+          ) : (
+            <MindbodyActivation
+              key={`${connectingAnew}-${data.mindbody?.siteId ?? ""}-${activationMode}`}
+              tenantId={tenantId}
+              savedSiteId={data.mindbody?.siteId}
+              awaitingApproval={
+                !connectingAnew && activationMode && Boolean(data.mindbody?.siteId)
+              }
+              onConnected={async () => {
+                await refreshSettings();
+                setConnectingAnew(false);
+              }}
+              onCancel={connectingAnew ? () => setConnectingAnew(false) : undefined}
+            />
+          )
+        ) : mindbodyReady && !showCredentialForm ? (
           <>
             <p className="mt-2 text-sm text-slate-600">
               Connected · Site {data?.mindbody?.siteId}
@@ -543,6 +586,14 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
                 disabled={actionBusy}
               >
                 Update connection
+              </Button>
+              <Button
+                variant="ghost"
+                className="ml-3"
+                onClick={() => setConnectingAnew(true)}
+                disabled={actionBusy}
+              >
+                Switch to Mindbody approval
               </Button>
             </div>
           </>
@@ -680,7 +731,7 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
           </ActionFeedback>
         ) : !mindbodyReady ? (
           <p className="mt-3 text-sm text-slate-700">
-            Save your Mindbody connection first. Then you can run a sync.
+            Connect Mindbody first. Then you can run a sync.
           </p>
         ) : null}
         <div className="mt-4 flex flex-wrap gap-3">
@@ -1028,7 +1079,7 @@ export function SettingsForm({ tenantId }: { tenantId: string }) {
           </ActionFeedback>
         ) : !mindbodyReady ? (
           <p className="mt-3 text-sm text-slate-700">
-            Save your Mindbody connection first. Then you can run a sync.
+            Connect Mindbody first. Then you can run a sync.
           </p>
         ) : null}
       </details>

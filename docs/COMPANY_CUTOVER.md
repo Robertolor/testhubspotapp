@@ -25,6 +25,8 @@ Set all of these on the **new** Vercel project. Do not enable `BILLING_ENFORCEME
 | `HUBSPOT_APP_ID` | From the company HubSpot developer app |
 | `HUBSPOT_REDIRECT_URI` | Optional. Default: `{NEXT_PUBLIC_APP_URL}/api/oauth/hubspot/callback` |
 | `MINDBODY_DEVELOPER_API_KEY` | Mindbody developer key |
+| `MINDBODY_SOURCE_NAME` | Site activation: source name from the developer portal (Account → API Credentials), without the leading `_` |
+| `MINDBODY_SOURCE_PASSWORD` | Site activation: source password. Mindbody shows it only once; "Reset Source Password" makes a new one |
 | `TOKEN_ENCRYPTION_KEY` | Must match Lambda. Changing it makes stored tokens unreadable |
 | `SESSION_SECRET` | 32+ random chars. New value is fine on a new host |
 | `STRIPE_SECRET_KEY` | `sk_test_…` until live billing is approved |
