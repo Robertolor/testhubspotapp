@@ -21,6 +21,7 @@ const npmScriptChecks = [
   "validate:mindbody-usage",
   "validate:ops-auth",
   "validate:mindbody-activation",
+  "validate:site-claim",
 ] as const;
 
 function runNpmScript(script: string): void {

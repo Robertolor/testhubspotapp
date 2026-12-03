@@ -15,6 +15,11 @@ import {
 } from "@/lib/mindbody/tokens";
 import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
 import { saveMindbodySiteName } from "@/lib/mindbody/site-name";
+import {
+  SITE_ALREADY_CONNECTED_MESSAGE,
+  isSiteHeldByAnotherTenant,
+  isSiteUniqueViolation,
+} from "@/lib/mindbody/site-claim";
 import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
@@ -34,6 +39,9 @@ function mindbodyAccountSaveError(error: {
 } | null) {
   if (!error) return null;
   const message = error.message ?? "";
+  if (isSiteUniqueViolation(error)) {
+    return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+  }
   if (
     error.code === "23505" ||
     /mindbody_accounts_tenant_id_key/i.test(message)
@@ -259,6 +267,14 @@ async function updateSettings(
       Boolean(staffPasswordInBody) ||
       staffUsernameChanged ||
       existing?.site_id !== siteId;
+
+    if (
+      existing?.site_id !== siteId &&
+      (await isSiteHeldByAnotherTenant(siteId, tenantId, "new-claim"))
+    ) {
+      // One HubSpot portal per Mindbody site (sandbox -99 excepted).
+      return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+    }
 
     if (!mindbodyFieldsTouched && existing?.api_key_encrypted) {
       // Sync-only save — keep stored Mindbody credentials; do not re-test Mindbody.

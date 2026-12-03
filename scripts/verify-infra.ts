@@ -263,9 +263,10 @@ function runStaticChecks(): void {
   const cronAuthTs = readRepoFile("lib/http/cron-auth.ts");
   if (
     !healthTs.includes("isAuthorizedCron") ||
-    !cronAuthTs.includes("isProductionRuntime")
+    !cronAuthTs.includes("isLocalDevelopment") ||
+    !cronAuthTs.includes("timingSafeEqual")
   ) {
-    fail("Health route must reject anonymous GETs in production");
+    fail("Cron auth must fail closed outside local dev and compare secrets in constant time");
   }
   const vercelJson = readRepoFile("vercel.json");
   if (!vercelJson.includes("/api/health") || !vercelJson.includes("crons")) {

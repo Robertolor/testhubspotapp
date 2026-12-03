@@ -6,6 +6,10 @@ import { verifyMindbodyActivation } from "@/lib/mindbody/activation";
 import { getMindbodyAccountByTenant } from "@/lib/mindbody/client";
 import { isActivationAccount } from "@/lib/mindbody/connection";
 import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
+import {
+  SITE_ALREADY_CONNECTED_MESSAGE,
+  isSiteHeldByAnotherTenant,
+} from "@/lib/mindbody/site-claim";
 import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription } from "@/lib/mindbody/webhooks-subscribe";
 
@@ -34,6 +38,17 @@ async function checkActivation(tenantId: string) {
         { error: "Enter your Mindbody Site ID and request the approval link first." },
         { status: 400 }
       );
+    }
+
+    // One HubSpot portal per Mindbody site: the portal that connected first keeps
+    // it; a later one is refused before any Mindbody call (sandbox -99 excepted).
+    if (await isSiteHeldByAnotherTenant(account.site_id, tenantId, "first-wins")) {
+      logAppWarn("mindbody_activation", {
+        tenantId,
+        siteId: account.site_id,
+        outcome: "site_held_by_other_tenant",
+      });
+      return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
     }
 
     const result = await verifyMindbodyActivation(account.site_id);

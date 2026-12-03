@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/db/client";
-import { logAppError } from "@/lib/log/safe";
+import { logAppError, logAppWarn } from "@/lib/log/safe";
 import { requestMindbodyActivation } from "@/lib/mindbody/activation";
+import {
+  SITE_ALREADY_CONNECTED_MESSAGE,
+  isSiteHeldByAnotherTenant,
+  isSiteUniqueViolation,
+} from "@/lib/mindbody/site-claim";
 import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +33,12 @@ export async function POST(
   }
 
   try {
+    // One HubSpot portal per Mindbody site (sandbox -99 excepted).
+    if (await isSiteHeldByAnotherTenant(siteId, tenantId, "new-claim")) {
+      logAppWarn("mindbody_activation", { tenantId, siteId, outcome: "site_held_by_other_tenant" });
+      return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+    }
+
     // Switching to activation removes any legacy pasted key and staff login, and
     // the previous site's name (the check looks the name up again once approved).
     const { error } = await getSupabase()
@@ -48,6 +59,9 @@ export async function POST(
         },
         { onConflict: "tenant_id" }
       );
+    if (isSiteUniqueViolation(error)) {
+      return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+    }
     if (error) throw error;
 
     const result = await withMindbodyUsage({ trigger: "activation", tenantId }, () =>

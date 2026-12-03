@@ -122,6 +122,13 @@ export async function dispatchReplay(
     throw new Error("Delivery not found");
   }
 
+  // Same gate as live webhooks and the SQS worker: suspended or unentitled
+  // tenants do not process deliveries.
+  const runnable = await evaluateTenantRunnable(tenantId);
+  if (runnable !== "ok") {
+    throw new Error("Sync is not available for this account");
+  }
+
   if (getQueueConfig().enabled) {
     await enqueueJob({
       tenantId,

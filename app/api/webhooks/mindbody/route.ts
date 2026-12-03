@@ -110,10 +110,9 @@ export async function POST(request: NextRequest) {
       siteId,
       hasReferenceId: Boolean(payload.referenceId),
     });
-    return NextResponse.json(
-      { error: "Unknown tenant or subscription" },
-      { status: 404 }
-    );
+    // Same response as a bad signature, so the endpoint does not reveal
+    // which Site IDs belong to customers.
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
   const eventId = String(payload.eventId ?? "unknown");
