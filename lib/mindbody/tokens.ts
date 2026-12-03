@@ -1,7 +1,8 @@
 import { encryptSecret, decryptSecret } from "@/lib/crypto/secrets";
 import { getSupabase } from "@/lib/db/client";
 import type { MindbodyAccount } from "@/lib/db/types";
-import { MINDBODY_PUBLIC_API } from "@/lib/mindbody/config";
+import { resolveMindbodyApiKey, resolveMindbodyLogin } from "@/lib/mindbody/connection";
+import { mindbodyFetch } from "@/lib/mindbody/http";
 
 const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 
@@ -17,15 +18,13 @@ export async function issueMindbodyUserToken(
   username: string,
   password: string
 ): Promise<MindbodyUserTokenResponse> {
-  const res = await fetch(`${MINDBODY_PUBLIC_API}/usertoken/issue`, {
+  const res = await mindbodyFetch({
+    api: "public",
     method: "POST",
-    headers: {
-      "Api-Key": apiKey,
-      SiteId: String(siteId),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ Username: username, Password: password }),
-    signal: AbortSignal.timeout(30_000),
+    path: "/usertoken/issue",
+    apiKey,
+    siteId,
+    body: { Username: username, Password: password },
   });
 
   if (!res.ok) {
@@ -34,21 +33,6 @@ export async function issueMindbodyUserToken(
   }
 
   return res.json() as Promise<MindbodyUserTokenResponse>;
-}
-
-function getStaffCredentials(account: MindbodyAccount): {
-  username: string;
-  password: string;
-} {
-  if (!account.staff_username || !account.staff_password_encrypted) {
-    throw new Error(
-      "Mindbody staff credentials not configured. Add staff username and password in Settings."
-    );
-  }
-  return {
-    username: account.staff_username,
-    password: decryptSecret(account.staff_password_encrypted),
-  };
 }
 
 function tokenStillValid(account: MindbodyAccount): boolean {
@@ -66,14 +50,9 @@ export async function getValidMindbodyUserToken(
     return decryptSecret(account.access_token_encrypted!);
   }
 
-  const apiKey = account.api_key_encrypted
-    ? decryptSecret(account.api_key_encrypted)
-    : null;
-  if (!apiKey) {
-    throw new Error("Mindbody API key not configured for tenant");
-  }
-
-  const { username, password } = getStaffCredentials(account);
+  // Activation accounts use MethodData's key and source login; legacy accounts the studio's own.
+  const apiKey = resolveMindbodyApiKey(account);
+  const { username, password } = resolveMindbodyLogin(account);
   const tokenResponse = await issueMindbodyUserToken(
     account.site_id,
     apiKey,
@@ -112,17 +91,15 @@ export async function testMindbodyStaffConnection(
     if (options?.probeClients === false) {
       return { ok: true, message: "Staff authentication successful" };
     }
-    const res = await fetch(
-      `${MINDBODY_PUBLIC_API}/client/clients?Limit=1&Offset=0`,
-      {
-        headers: {
-          "Api-Key": apiKey,
-          SiteId: String(siteId),
-          Authorization: `Bearer ${token.AccessToken}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    const res = await mindbodyFetch({
+      api: "public",
+      method: "GET",
+      path: "/client/clients",
+      query: { Limit: "1", Offset: "0" },
+      apiKey,
+      siteId,
+      accessToken: token.AccessToken,
+    });
     if (!res.ok) {
       return { ok: false, message: await res.text() };
     }

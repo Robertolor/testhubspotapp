@@ -1,9 +1,9 @@
 # 1.0 HubSpot submission — manager review note
 
-**App:** Mindbody Sync  
-**Staging URL:** https://testhubspotapp.vercel.app  
-**Privacy:** https://testhubspotapp.vercel.app/privacy  
-**Terms:** https://testhubspotapp.vercel.app/terms  
+**App:** MethodData Sync For Mindbody  
+**Staging URL:** https://syncformindbody.methoddata.com  
+**Privacy:** https://syncformindbody.methoddata.com/privacy  
+**Terms:** https://syncformindbody.methoddata.com/terms  
 **Support:** integrations@methoddata.com
 
 Counsel draft list: `docs/LEGAL_GAPS.md`. Do not treat `/privacy` or `/terms` as finished legal.
@@ -27,6 +27,7 @@ A HubSpot marketplace app that syncs Mindbody clients/sales/contracts (and relat
 | Item | When |
 |---|---|
 | Durable job queue (Inngest/SQS/etc.) for 1000s of records | After 1.0 |
+| WAF + API gateway (Vercel WAF / Cloudflare for the app; AWS API Gateway + AWS WAF for the Lambda worker) | After 1.0 |
 | Commercial Mindbody onboarding (site activation; no customer API keys) | 1.0.1 |
 | Relying on Mindbody sandbox UI webhooks for E2E proof | Live site / Mindbody Support |
 
@@ -52,7 +53,8 @@ Do these in order. Most are HubSpot portal / ops, not code.
 ### Stripe TEST offer (sandbox only)
 
 - [x] Ran `npm run stripe:ensure-test-offer` — Price `price_1UFu74BeZNt801cOQjOcjN1U` ($150/month TEST)
-- [ ] Set Vercel `STRIPE_PRICE_ID_MONTHLY` to `price_1UFu74BeZNt801cOQjOcjN1U` (Preview + Production)
+- [x] Set Vercel Production `STRIPE_PRICE_ID_MONTHLY` to `price_1UFu74BeZNt801cOQjOcjN1U`
+- [ ] Add the same Price on Vercel **Preview** (CLI cannot set all-Preview without a branch prompt). Production (`testhubspotapp.vercel.app`) is set.
 - [x] Stripe TEST webhook `https://testhubspotapp.vercel.app/api/webhooks/stripe` has checkout + subscription + invoice events
 - [x] Customer Portal cancel is at period end
 - [x] Do **not** set `BILLING_ENFORCEMENT=true` on production
@@ -61,7 +63,7 @@ Do these in order. Most are HubSpot portal / ops, not code.
 
 ### A. Pre-flight (15–30 min)
 
-1. [ ] Confirm privacy page shows support email after Vercel redeploy: https://testhubspotapp.vercel.app/privacy  
+1. [ ] Confirm privacy page shows support email after Vercel redeploy: https://syncformindbody.methoddata.com/privacy  
 2. [ ] Confirm install still works: Install with HubSpot → lands on `/setup`  
 3. [ ] Smoke: Test Sync **contacts** alone → Reports OK  
 4. [ ] Smoke: Test Sync **deals** alone (not parallel) → Reports completes (not stuck `running`)  
@@ -70,7 +72,7 @@ Do these in order. Most are HubSpot portal / ops, not code.
 ### B. HubSpot developer app
 
 6. [ ] Open HubSpot **developer account** → your public app  
-7. [ ] Redirect URL = `https://testhubspotapp.vercel.app/api/oauth/hubspot/callback`  
+7. [ ] Redirect URL = `https://syncformindbody.methoddata.com/api/oauth/hubspot/callback`  
 8. [ ] Scopes match app needs (contacts/deals/line items read+write + schemas as in `lib/hubspot/config.ts`)  
 9. [ ] **Distribution** → sign **Acceptable Use Policy**  
 
@@ -92,8 +94,8 @@ Path: HubSpot developer account → **Marketplace → App Listings** → create/
 12. [ ] **Listing info** name, tagline, category (copy in `docs/LISTING.md`)  
 13. [ ] **App details** full description plus screenshots (demo video optional)  
 14. [ ] **Pricing** paid, **$150/month**, 14 day trial, billed in the app (copy in `docs/LISTING.md`)  
-15. [ ] **Support** `integrations@methoddata.com` plus privacy URL `https://testhubspotapp.vercel.app/privacy` and terms URL `https://testhubspotapp.vercel.app/terms`  
-16. [ ] Setup docs URL `https://testhubspotapp.vercel.app/setup-guide`
+15. [ ] **Support** `integrations@methoddata.com` plus privacy URL `https://syncformindbody.methoddata.com/privacy` and terms URL `https://syncformindbody.methoddata.com/terms`  
+16. [ ] Setup docs URL `https://syncformindbody.methoddata.com/setup-guide`
 
 ### E. Submit — later, not now
 

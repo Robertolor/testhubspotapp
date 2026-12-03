@@ -2,7 +2,7 @@ import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   loading?: boolean;
   success?: boolean;
 }
@@ -44,6 +44,7 @@ export function Button({
           variant === "secondary" &&
           "border border-brand-border bg-white text-brand-ink hover:bg-brand-paper",
         !success && variant === "ghost" && "text-brand-muted hover:bg-brand-paper hover:text-brand-ink",
+        !success && variant === "danger" && "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600",
         className
       )}
       disabled={isDisabled}

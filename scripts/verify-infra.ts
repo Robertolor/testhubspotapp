@@ -3,7 +3,7 @@
  *
  * Usage:
  *   npx tsx scripts/verify-infra.ts --mode static
- *   npx tsx scripts/verify-infra.ts --mode urls --base-url https://testhubspotapp.vercel.app
+ *   npx tsx scripts/verify-infra.ts --mode urls --base-url https://syncformindbody.methoddata.com
  *   npx tsx scripts/verify-infra.ts --mode env
  *   npx tsx scripts/verify-infra.ts --mode aws --profile hubspot-sync-sbx
  *   npx tsx scripts/verify-infra.ts --mode all --profile hubspot-sync-sbx
@@ -33,9 +33,9 @@ const MARKETPLACE_ENV = [
   "STRIPE_PRICE_ID_MONTHLY",
 ] as const;
 
-const PUBLIC_PATHS = ["/", "/terms", "/privacy", "/setup-guide"] as const;
+const PUBLIC_PATHS = ["/", "/terms", "/privacy", "/dpa", "/setup-guide"] as const;
 
-const DEFAULT_BASE_URL = "https://testhubspotapp.vercel.app";
+const DEFAULT_BASE_URL = "https://syncformindbody.methoddata.com";
 const DEFAULT_STACK = "hubspot-sync-sbx";
 const DEFAULT_QUEUE_SUFFIX = "hubspot-sync-sbx-jobs";
 
@@ -260,8 +260,13 @@ function runStaticChecks(): void {
   if (!healthTs.includes('from("tenants")')) {
     fail("Health route must query Supabase so the project does not pause");
   }
-  if (!healthTs.includes("isProductionRuntime")) {
-    fail("Health route must reject anonymous GETs in production");
+  const cronAuthTs = readRepoFile("lib/http/cron-auth.ts");
+  if (
+    !healthTs.includes("isAuthorizedCron") ||
+    !cronAuthTs.includes("isLocalDevelopment") ||
+    !cronAuthTs.includes("timingSafeEqual")
+  ) {
+    fail("Cron auth must fail closed outside local dev and compare secrets in constant time");
   }
   const vercelJson = readRepoFile("vercel.json");
   if (!vercelJson.includes("/api/health") || !vercelJson.includes("crons")) {
@@ -271,6 +276,31 @@ function runStaticChecks(): void {
     fail("vercel.json must include a Firewall mitigate rule for /api/health");
   }
   ok("Supabase keep-alive health cron is present");
+
+  const deleteTs = readRepoFile("lib/tenant/delete.ts");
+  const deleteSql = readRepoFile(
+    "supabase/migrations/20261014120000_tenant_data_deletion.sql"
+  );
+  if (
+    !deleteTs.includes("cancelStripeNow") ||
+    !deleteTs.includes("removeMindbodyWebhooks") ||
+    !deleteSql.includes("DELETE FROM webhook_deliveries") ||
+    !deleteSql.includes("DELETE FROM tenants")
+  ) {
+    fail("Tenant deletion must cancel Stripe, remove Mindbody webhooks, and delete webhook_deliveries before tenants");
+  }
+  const retentionTs = readRepoFile("app/api/cron/tenant-retention/route.ts");
+  if (
+    !retentionTs.includes("hasCronSecret") ||
+    !vercelJson.includes("/api/cron/tenant-retention")
+  ) {
+    fail("Uninstall retention cron must be scheduled and require CRON_SECRET");
+  }
+  const deleteRouteTs = readRepoFile("app/api/tenants/[tenantId]/delete/route.ts");
+  if (!deleteRouteTs.includes("session.tenantId !== tenantId") || !deleteRouteTs.includes('"DELETE"')) {
+    fail("Delete my data route must check the session tenant and require confirmation");
+  }
+  ok("Customer data deletion (Settings and uninstall retention) is wired");
 
   const rlsSql = readRepoFile(
     "supabase/migrations/20260928140000_enable_rls_revoke_anon.sql"

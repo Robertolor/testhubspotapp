@@ -14,8 +14,16 @@ import {
   testMindbodyStaffConnection,
 } from "@/lib/mindbody/tokens";
 import { isMindbodySiteLockedDown } from "@/lib/mindbody/lockdown";
+import { saveMindbodySiteName } from "@/lib/mindbody/site-name";
+import {
+  SITE_ALREADY_CONNECTED_MESSAGE,
+  isSiteHeldByAnotherTenant,
+  isSiteUniqueViolation,
+} from "@/lib/mindbody/site-claim";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 import { ensureMindbodyWebhookSubscription, getMindbodyWebhookSubscriptionStatus } from "@/lib/mindbody/webhooks-subscribe";
 import { ensureDefaultLineItemMappings } from "@/lib/sync/field-mappings";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 async function assertTenantAccess(tenantId: string) {
   const session = await getSession();
@@ -31,6 +39,9 @@ function mindbodyAccountSaveError(error: {
 } | null) {
   if (!error) return null;
   const message = error.message ?? "";
+  if (isSiteUniqueViolation(error)) {
+    return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+  }
   if (
     error.code === "23505" ||
     /mindbody_accounts_tenant_id_key/i.test(message)
@@ -63,9 +74,8 @@ export async function GET(
       supabase.from("sync_settings").select("*").eq("tenant_id", tenantId).single(),
       supabase
         .from("mindbody_accounts")
-        .select(
-          "site_id, staff_username, staff_password_encrypted, created_at, updated_at"
-        )
+        // "*" so this keeps working before the site-activation migration is applied.
+        .select("*")
         .eq("tenant_id", tenantId)
         .maybeSingle(),
       supabase
@@ -95,6 +105,9 @@ export async function GET(
           staffUsername: decryptStoredText(mindbody.staff_username) ?? undefined,
           staffConfigured: Boolean(mindbody.staff_username),
           staffPasswordConfigured: Boolean(mindbody.staff_password_encrypted),
+          connectionMode: mindbody.connection_mode ?? "staff",
+          activatedAt: mindbody.activated_at ?? null,
+          connected: isMindbodyConnected(mindbody),
           webhookSubscription: webhookStatus,
         }
       : { configured: false },
@@ -109,6 +122,17 @@ export async function GET(
 }
 
 export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await context.params;
+  // Every Mindbody call a save makes (tests, token, webhooks) is metered as settings_save.
+  return withMindbodyUsage({ trigger: "settings_save", tenantId }, () =>
+    updateSettings(request, context)
+  );
+}
+
+async function updateSettings(
   request: NextRequest,
   { params }: { params: Promise<{ tenantId: string }> }
 ) {
@@ -244,6 +268,14 @@ export async function PUT(
       staffUsernameChanged ||
       existing?.site_id !== siteId;
 
+    if (
+      existing?.site_id !== siteId &&
+      (await isSiteHeldByAnotherTenant(siteId, tenantId, "new-claim"))
+    ) {
+      // One HubSpot portal per Mindbody site (sandbox -99 excepted).
+      return NextResponse.json({ error: SITE_ALREADY_CONNECTED_MESSAGE }, { status: 409 });
+    }
+
     if (!mindbodyFieldsTouched && existing?.api_key_encrypted) {
       // Sync-only save — keep stored Mindbody credentials; do not re-test Mindbody.
     } else {
@@ -332,6 +364,9 @@ export async function PUT(
       const insertFailed = mindbodyAccountSaveError(insertError);
       if (insertFailed) return insertFailed;
     }
+
+    // Shown as the studio name in the Terms pop-up before checkout.
+    await saveMindbodySiteName(tenantId, siteTest.siteName);
 
     if (staffUsername && staffPassword) {
       try {

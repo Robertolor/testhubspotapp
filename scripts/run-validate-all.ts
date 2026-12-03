@@ -15,6 +15,13 @@ const npmScriptChecks = [
   "validate:stored-text",
   "validate:rate-limit",
   "validate:lockdown",
+  "validate:tenant-delete",
+  "validate:ops-switches",
+  "validate:terms",
+  "validate:mindbody-usage",
+  "validate:ops-auth",
+  "validate:mindbody-activation",
+  "validate:site-claim",
 ] as const;
 
 function runNpmScript(script: string): void {

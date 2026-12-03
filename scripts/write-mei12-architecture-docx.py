@@ -66,7 +66,7 @@ def build():
     section.right_margin = Inches(0.9)
 
     t = doc.add_paragraph()
-    r = t.add_run("Mindbody Sync")
+    r = t.add_run("MethodData Sync For Mindbody")
     set_run_font(r, size=22, bold=True)
     t.paragraph_format.space_after = Pt(0)
 
@@ -299,7 +299,7 @@ def build():
             ],
             [
                 "Vercel and Lambda → Supabase",
-                "SUPABASE_SERVICE_ROLE_KEY (BYPASSRLS). Tenant API handlers enforce session.tenantId === tenantId; the proxy checks cookie presence only. RLS and revoke-anon SQL is in the repo but not applied on live project irgvmgaxmrvkckzeyehh; the service role bypasses RLS either way.",
+                "SUPABASE_SERVICE_ROLE_KEY (BYPASSRLS). Tenant API handlers enforce session.tenantId === tenantId; the proxy checks cookie presence only. RLS and revoke-anon SQL is applied on production project MindBodyHS (raaodxafbbqbwfwduhap), confirmed 14 Oct 2026. The service role bypasses RLS either way.",
                 "Service role must stay server-only. Browser never uses the Data API.",
             ],
             [
@@ -334,7 +334,7 @@ def build():
         ["Item", "Remaining operational step"],
         [
             ["Company Vercel Pro + Firewall", "Complete company hostname cutover and configure Firewall dashboard rules."],
-            ["Live Supabase", "Apply the RLS and revoke-anon SQL to irgvmgaxmrvkckzeyehh."],
+            ["Live Supabase", "Done: RLS and revoke-anon applied on MindBodyHS (raaodxafbbqbwfwduhap)."],
             ["MFA", "Complete MFA setup for operational accounts."],
             ["Company cron", "Set CRON_SECRET on the company Vercel project."],
             ["Stripe and billing enforcement", "Activate Stripe live and enable BILLING_ENFORCEMENT when the product hold is lifted."],

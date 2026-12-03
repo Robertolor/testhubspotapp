@@ -76,6 +76,13 @@ Parameters:
     AllowedValues:
       - "true"
       - "false"
+  SyncPaused:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Incident switch. When true the worker acknowledges jobs without syncing.
 
 Globals:
   Function:
@@ -140,6 +147,7 @@ Resources:
           MINDBODY_LOCKDOWN_CLIENT_IDS: !Ref MindbodyLockdownClientIds
           MINDBODY_SYNC_ONLY_CLIENT_IDS: !Ref MindbodySyncOnlyClientIds
           BILLING_ENFORCEMENT: !Ref BillingEnforcement
+          SYNC_PAUSED: !Ref SyncPaused
       Tags:
         Project: mindbody-hubspot-sync
         Environment: !Ref EnvironmentName

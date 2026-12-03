@@ -10,6 +10,7 @@ import { dispatchTestSync } from "@/lib/queue/dispatch";
 import { parseSyncEntityType } from "@/lib/sync/entity-type";
 import { TEST_SYNC_RECORD_LIMIT } from "@/lib/sync/test-sync";
 import { logAppError } from "@/lib/log/safe";
+import { requireSyncNotPaused } from "@/lib/ops/require";
 
 /** Deal test sync can exceed 60s (sales + line items + appointments). */
 export const maxDuration = 300;
@@ -27,6 +28,9 @@ export async function POST(
 
     const denied = await requireBillingEntitlement(tenantId);
     if (denied) return denied;
+
+    const paused = requireSyncNotPaused();
+    if (paused) return paused;
 
     const mindbodyDenied = await requireMindbodyConfigured(tenantId);
     if (mindbodyDenied) return mindbodyDenied;

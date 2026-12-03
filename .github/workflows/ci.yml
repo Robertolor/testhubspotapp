@@ -33,4 +33,4 @@ jobs:
 
       - name: Verify public marketplace URLs
         if: github.ref == 'refs/heads/main'
-        run: npm run verify:infra -- --mode urls --base-url https://testhubspotapp.vercel.app
+        run: npm run verify:infra -- --mode urls --base-url https://syncformindbody.methoddata.com

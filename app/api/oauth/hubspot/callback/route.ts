@@ -13,6 +13,7 @@ import { ensureHubspotWebhookSubscriptions } from "@/lib/hubspot/webhooks-regist
 import { bootstrapHubspotProperties } from "@/lib/hubspot/properties";
 import { seedDefaultFieldMappings } from "@/lib/sync/field-mappings";
 import { resumeStripeIfScheduled } from "@/lib/billing/lifecycle";
+import { clearTenantUninstalled } from "@/lib/tenant/delete";
 import { getAppUrl } from "@/lib/utils";
 import { safeAppPath } from "@/lib/auth/safe-path";
 import {
@@ -139,6 +140,12 @@ export async function GET(request: NextRequest) {
     .from("tenants")
     .update({ status: "active", updated_at: new Date().toISOString() })
     .eq("id", tenantId);
+
+  try {
+    await clearTenantUninstalled(tenantId);
+  } catch {
+    logAppWarn("oauth_callback", { outcome: "clear_uninstalled" });
+  }
 
   try {
     await resumeStripeIfScheduled(tenantId);

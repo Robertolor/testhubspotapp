@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import { getSession } from "@/lib/auth/session";
 import { getSupabase } from "@/lib/db/client";
 import { getTenantEntitlement } from "@/lib/billing/entitlement";
+import { getListPrice } from "@/lib/billing/checkout-offer";
+import type { MindbodyAccount } from "@/lib/db/types";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -9,10 +13,11 @@ export default async function SetupPage() {
   const session = await getSession();
   if (!session) return null;
 
-  const [{ data: mindbody }, { data: settings }, entitlement] = await Promise.all([
+  const [{ data: mindbody }, { data: settings }, entitlement, listPrice] = await Promise.all([
     getSupabase()
       .from("mindbody_accounts")
-      .select("site_id")
+      // "*" so this keeps working before the site-activation migration is applied.
+      .select("*")
       .eq("tenant_id", session.tenantId)
       .maybeSingle(),
     getSupabase()
@@ -21,6 +26,7 @@ export default async function SetupPage() {
       .eq("tenant_id", session.tenantId)
       .single(),
     getTenantEntitlement(session.tenantId),
+    getListPrice(),
   ]);
 
   const steps = [
@@ -30,9 +36,10 @@ export default async function SetupPage() {
       detail: "OAuth completed for your portal.",
     },
     {
-      done: !!mindbody,
-      title: "Add Mindbody credentials",
-      detail: "Site ID, API key, and staff login from your Mindbody business.",
+      done: isMindbodyConnected(mindbody as MindbodyAccount | null),
+      title: "Connect Mindbody",
+      detail:
+        "Enter your Site ID in Settings, then the studio owner approves MethodData in Mindbody. No API key or password needed.",
     },
     {
       done: settings?.contacts_enabled || settings?.deals_enabled,
@@ -47,8 +54,9 @@ export default async function SetupPage() {
             entitlement.reason === "subscription_past_due")
       ),
       title: "Start billing trial",
-      detail:
-        "Add a card to start 14 days free. After that Stripe charges $150/month unless you cancel. Uninstalling from HubSpot turns off sync; reinstall before the period ends to keep this plan.",
+      detail: listPrice
+        ? `Add a card to start ${listPrice.trialDays} days free. After that Stripe charges ${listPrice.price} unless you cancel. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`
+        : `Add a card to start your free trial on Billing. Uninstalling from HubSpot turns off sync; reinstall within ${UNINSTALL_GRACE_WORDS} to keep your settings and this plan.`,
     },
   ];
 

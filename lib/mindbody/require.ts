@@ -5,18 +5,21 @@ import {
   lockdownSkipMessage,
 } from "@/lib/mindbody/lockdown";
 import type { MindbodyAccount } from "@/lib/db/types";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 export function isMindbodyReadyForSync(
   account: MindbodyAccount | null | undefined
 ): boolean {
-  if (!account) return false;
-  return Boolean(
-    account.site_id &&
-      account.api_key_encrypted &&
-      account.staff_username &&
-      account.staff_password_encrypted
-  );
+  return isMindbodyConnected(account);
 }
+
+/** Checkout waits for this, so the Terms pop-up can name the studio and the trial starts once sync can work. */
+export async function isTenantMindbodyConnected(tenantId: string): Promise<boolean> {
+  return isMindbodyConnected(await getMindbodyAccountByTenant(tenantId));
+}
+
+export const CONNECT_MINDBODY_FIRST =
+  "Connect Mindbody first. Your free trial starts once MethodData can sync your studio.";
 
 export async function requireMindbodyConfigured(
   tenantId: string
@@ -27,7 +30,7 @@ export async function requireMindbodyConfigured(
   return NextResponse.json(
     {
       error:
-        "Mindbody is not connected yet. Save your Site ID, API key, and staff login first.",
+        "Mindbody is not connected yet. Enter your Site ID in Settings and approve MethodData in Mindbody.",
       settingsPath: "/settings",
     },
     { status: 400 }

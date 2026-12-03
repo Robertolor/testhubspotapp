@@ -113,9 +113,12 @@ async function findOrCreateMonthlyPrice(stripe: Stripe): Promise<{
   }
 
   const products = await stripe.products.list({ limit: 100, active: true });
-  let product = products.data.find(
-    (item) => item.name === BILLING_OFFER.productName
-  );
+  // Match by offer metadata or a past product name so a rename does not create a duplicate product.
+  const legacyNames = ["MindLink", "Mindbody Sync"];
+  let product =
+    products.data.find((item) => item.metadata?.offer === "mindbody_sync_monthly_150") ??
+    products.data.find((item) => item.name === BILLING_OFFER.productName) ??
+    products.data.find((item) => legacyNames.includes(item.name));
   let created = false;
   if (!product) {
     product = await stripe.products.create({
@@ -153,7 +156,7 @@ async function findOrCreateMonthlyPrice(stripe: Stripe): Promise<{
     currency: BILLING_OFFER.currency,
     unit_amount: BILLING_OFFER.monthlyAmountCents,
     recurring: { interval: BILLING_OFFER.interval },
-    nickname: "Mindbody Sync monthly",
+    nickname: `${BILLING_OFFER.productName} monthly`,
     metadata: { offer: "mindbody_sync_monthly_150" },
   });
   return {
@@ -203,7 +206,7 @@ async function ensurePortalCancelAtPeriodEnd(stripe: Stripe): Promise<void> {
   if (!target) {
     const created = await stripe.billingPortal.configurations.create({
       business_profile: {
-        headline: "Mindbody Sync billing",
+        headline: `${BILLING_OFFER.productName} billing`,
       },
       features: {
         customer_update: {

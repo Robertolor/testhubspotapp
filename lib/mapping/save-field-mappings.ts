@@ -26,6 +26,7 @@ import {
   type MindbodyFieldRef,
 } from "@/lib/mapping/validate";
 import { getFieldMappings } from "@/lib/sync/field-mappings";
+import { isMindbodyConnected } from "@/lib/mindbody/connection";
 
 export interface SaveMappingInput {
   hubspotProperty: string;
@@ -105,7 +106,7 @@ async function loadMindbodyCatalog(
 ): Promise<MindbodyFieldRef[]> {
   if (entity === "contact") {
     const mindbodyAccount = await getMindbodyAccountByTenant(tenantId);
-    if (!mindbodyAccount?.api_key_encrypted) {
+    if (!isMindbodyConnected(mindbodyAccount)) {
       throw new Error("Mindbody is not configured for this tenant");
     }
 

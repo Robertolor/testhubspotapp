@@ -5,6 +5,9 @@ import type { QueueMessage } from "@/lib/queue/message";
 import { processWebhookDelivery, runBackfill } from "@/lib/sync/processor";
 import { runTestSync } from "@/lib/sync/test-sync";
 import { decryptWebhookPayload } from "@/lib/crypto/payload";
+import { isSyncPaused } from "@/lib/ops/switches";
+import { holdDelivery } from "@/lib/queue/hold";
+import { withMindbodyUsage } from "@/lib/mindbody/usage-context";
 
 type DeliveryRow = {
   id: string;
@@ -51,6 +54,25 @@ async function loadDelivery(
 export async function processQueueMessage(
   message: QueueMessage
 ): Promise<void> {
+  if (isSyncPaused()) {
+    // Ack without work. Webhook rows are held for /api/cron/dispatch-held;
+    // backfill and test-sync jobs are dropped and can be started again.
+    if (message.jobType === "process_webhook" && message.deliveryId) {
+      await holdDelivery(message.tenantId, message.deliveryId);
+    }
+    console.log(
+      JSON.stringify({
+        level: "info",
+        msg: "queue_job_held_sync_paused",
+        tenantId: message.tenantId,
+        jobType: message.jobType,
+        deliveryId: message.deliveryId ?? null,
+        traceId: message.traceId,
+      })
+    );
+    return;
+  }
+
   const tenantState = await assertTenantRunnable(message.tenantId);
   if (tenantState === "skip") {
     console.log(
@@ -90,26 +112,45 @@ export async function processQueueMessage(
         );
         return;
       }
-      await processWebhookDelivery({
-        tenantId: message.tenantId,
-        source: delivery.source,
-        deliveryId: delivery.id,
-        payload: decryptWebhookPayload(delivery.payload),
-      });
+      await withMindbodyUsage(
+        {
+          trigger:
+            message.jobType === "replay_webhook"
+              ? "replay"
+              : `${delivery.source}_webhook`,
+          tenantId: message.tenantId,
+          deliveryId: delivery.id,
+        },
+        () =>
+          processWebhookDelivery({
+            tenantId: message.tenantId,
+            source: delivery.source,
+            deliveryId: delivery.id,
+            payload: decryptWebhookPayload(delivery.payload),
+          })
+      );
       return;
     }
     case "backfill": {
       if (!message.entityType) {
         throw new Error("entityType is required for backfill jobs");
       }
-      await runBackfill(message.tenantId, message.entityType);
+      const entityType = message.entityType;
+      await withMindbodyUsage(
+        { trigger: "manual_full_sync", tenantId: message.tenantId },
+        () => runBackfill(message.tenantId, entityType)
+      );
       return;
     }
     case "test_sync": {
       if (!message.entityType) {
         throw new Error("entityType is required for test_sync jobs");
       }
-      await runTestSync(message.tenantId, message.entityType);
+      const entityType = message.entityType;
+      await withMindbodyUsage(
+        { trigger: "test_sync", tenantId: message.tenantId },
+        () => runTestSync(message.tenantId, entityType)
+      );
       return;
     }
     default: {

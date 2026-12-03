@@ -296,7 +296,7 @@ async function main(): Promise<void> {
     },
     body: JSON.stringify({
       name: "mindbody_sync",
-      label: "Mindbody Sync",
+      label: "MethodData Sync For Mindbody",
       displayOrder: -1,
     }),
   });
@@ -380,7 +380,7 @@ async function main(): Promise<void> {
   const originalFirst = String(originalMb.FirstName ?? "Test");
   const originalLast = String(originalMb.LastName ?? "Contact");
 
-  let hubspotId = await searchContactByMindbodyId(accessToken, PIN);
+  const hubspotId = await searchContactByMindbodyId(accessToken, PIN);
   if (!hubspotId) throw new Error("Pinned HubSpot contact missing");
   const hsPropNames = [
     ...new Set([

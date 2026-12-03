@@ -1,12 +1,19 @@
 import { getSession } from "@/lib/auth/session";
+import { UNINSTALL_GRACE_WORDS } from "@/lib/tenant/retention";
 import {
   BillingCheckoutButtons,
   BillingPeriodEndButtons,
   StripePortalButton,
 } from "@/components/billing-actions";
+import { TermsContent } from "@/components/legal/terms-content";
 import { Card, CardTitle } from "@/components/ui/card";
-import { hasYearlyPrice, isBillingEnforcementEnabled } from "@/lib/billing/config";
+import { isBillingEnforcementEnabled } from "@/lib/billing/config";
 import { shouldIncludeCheckoutTrial } from "@/lib/billing/checkout";
+import { loadCheckoutOffers, offerPriceLabel } from "@/lib/billing/checkout-offer";
+import Link from "next/link";
+import { CONNECT_MINDBODY_FIRST, isTenantMindbodyConnected } from "@/lib/mindbody/require";
+import { getStudioNameForTerms } from "@/lib/mindbody/site-name";
+import { getCurrentTerms } from "@/lib/terms/document";
 import { getSupportEmail } from "@/lib/support";
 import { loadBillingDisplay } from "@/lib/billing/display";
 import { isStripeStatusEntitled } from "@/lib/billing/entitlement";
@@ -56,7 +63,10 @@ export default async function BillingPage({
   ]);
 
   const status = display.stripeStatus;
-  const canCheckout = !isStripeStatusEntitled(status);
+  // Checkout waits for Mindbody: the Terms pop-up names the studio, and the trial starts once sync can work.
+  const needsMindbody =
+    !isStripeStatusEntitled(status) && !(await isTenantMindbodyConnected(session.tenantId));
+  const canCheckout = !isStripeStatusEntitled(status) && !needsMindbody;
   const includeTrial = shouldIncludeCheckoutTrial(status);
   const supportEmail = getSupportEmail();
   const canCancel =
@@ -64,6 +74,16 @@ export default async function BillingPage({
   const continuation = continuationCopy(display);
   const accessUntilDate =
     status === "trialing" ? display.trialEndsAt : display.currentPeriodEnd;
+  // The Terms pop-up needs the real offer and the studio name only when checkout is offered.
+  const [offers, studioName] = canCheckout
+    ? await Promise.all([
+        loadCheckoutOffers(includeTrial),
+        getStudioNameForTerms(session.tenantId),
+      ])
+    : [{ monthly: null, yearly: null }, null];
+  const terms = getCurrentTerms();
+  // The price text below comes from the same Stripe price as the checkout button.
+  const listOffer = offers.monthly?.terms ?? offers.yearly?.terms ?? null;
 
   return (
     <div className="space-y-6">
@@ -72,9 +92,11 @@ export default async function BillingPage({
         <p className="mt-1 text-slate-600">
           This HubSpot portal is billed through Stripe. Cancel here to keep
           access through the end of the current trial or paid period.
-          Uninstalling from HubSpot turns off sync; Stripe keeps the current
-          period and does not charge again after it ends. Install again before
-          that date to keep the same plan.
+          Uninstalling from HubSpot turns off sync, and Stripe does not charge
+          again after the current period. The app deletes your stored data{" "}
+          {UNINSTALL_GRACE_WORDS} after the uninstall; install again before then to keep
+          your settings and plan. Delete my data in Settings deletes it now and
+          cancels immediately.
         </p>
       </div>
 
@@ -124,11 +146,13 @@ export default async function BillingPage({
           </div>
         ) : (
           <p className="text-sm text-slate-700">
-            You do not have a trial or subscription yet. Start a 14-day trial,
-            then $150/month per HubSpot portal. A card is required. You will
-            not be charged today. After 14 days Stripe charges the card unless
-            you cancel. Uninstalling from HubSpot turns off sync; reinstall
-            before the period ends to keep this plan.
+            {listOffer?.trialDays
+              ? `You do not have a trial or subscription yet. Start a ${listOffer.trialDays}-day trial, then ${offerPriceLabel(listOffer)} per HubSpot portal. A card is required. You will not be charged today. After ${listOffer.trialDays} days Stripe charges the card unless you cancel.`
+              : listOffer
+                ? `You do not have a subscription yet. It costs ${offerPriceLabel(listOffer)} per HubSpot portal, charged when you subscribe, until you cancel.`
+                : "You do not have a trial or subscription yet. A card is required."}{" "}
+            Uninstalling from HubSpot turns off sync; reinstall within{" "}
+            {UNINSTALL_GRACE_WORDS} to keep your settings and this plan.
           </p>
         )}
 
@@ -142,10 +166,28 @@ export default async function BillingPage({
           </p>
         ) : null}
 
+        {needsMindbody ? (
+          <p className="rounded-md border border-brand-border bg-brand-paper px-4 py-3 text-sm text-brand-ink">
+            {CONNECT_MINDBODY_FIRST}{" "}
+            <Link href="/settings" className="font-semibold text-brand-accent underline">
+              Connect Mindbody in Settings
+            </Link>
+          </p>
+        ) : null}
+
         <BillingCheckoutButtons
           canCheckout={canCheckout}
-          includeTrial={includeTrial}
-          showYearly={hasYearlyPrice()}
+          offers={{
+            monthly: offers.monthly?.terms ?? null,
+            yearly: offers.yearly?.terms ?? null,
+          }}
+          studioName={studioName}
+          terms={{
+            versionId: terms.versionId,
+            versionLine: terms.versionLine,
+            sha256: terms.sha256,
+            content: <TermsContent headingLevel={3} linksInNewTab />,
+          }}
         />
       </Card>
 

@@ -1,10 +1,10 @@
-"""Write the Mindbody Sync product user guide (not legal boilerplate)."""
+"""Write the MethodData Sync For Mindbody product user guide (not legal boilerplate)."""
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
-OUT = r"C:\Users\User\Downloads\Mindbody_Sync_App_Documentation.docx"
-OUT2 = r"C:\Users\User\Documents\testhubspotapp\docs\Mindbody_Sync_User_Guide.docx"
+OUT = r"C:\Users\User\Downloads\MethodData_Sync_for_Mindbody_App_Documentation.docx"
+OUT2 = r"C:\Users\User\Documents\testhubspotapp\docs\MethodData_Sync_for_Mindbody_User_Guide.docx"
 
 APP_URL = "https://testhubspotapp.vercel.app"
 SUPPORT = "integrations@methoddata.com"
@@ -80,7 +80,7 @@ def build():
     section.right_margin = Inches(1)
 
     t = doc.add_paragraph()
-    r = t.add_run("Mindbody Sync")
+    r = t.add_run("MethodData Sync For Mindbody")
     set_run_font(r, size=22, bold=True)
     t.paragraph_format.space_after = Pt(0)
 
@@ -98,7 +98,7 @@ def build():
         doc,
         ["Field", "Value"],
         [
-            ["App", "Mindbody Sync"],
+            ["App", "MethodData Sync For Mindbody"],
             ["Release", "1.0"],
             ["Provider", "Method Data"],
             ["Support", SUPPORT],
@@ -113,7 +113,7 @@ def build():
     add_heading_styled(doc, "1 About the app", 2)
     add_p(
         doc,
-        "Mindbody Sync connects a Mindbody site to a HubSpot portal so studio and wellness teams can keep CRM data current without spreadsheet exports. You install from HubSpot, connect one Mindbody site, map fields, run a small test sync, then use live updates and Reports.",
+        "MethodData Sync For Mindbody connects a Mindbody site to a HubSpot portal so studio and wellness teams can keep CRM data current without spreadsheet exports. You install from HubSpot, connect one Mindbody site, map fields, run a small test sync, then use live updates and Reports.",
     )
     add_p(doc, "Supported records and directions", bold=True)
     add_table(
@@ -166,7 +166,7 @@ def build():
     add_numbered(
         doc,
         [
-            f"Open the Mindbody Sync listing in the HubSpot Marketplace and select Install app, or open {APP_URL} and choose Install with HubSpot.",
+            f"Open the MethodData Sync For Mindbody listing in the HubSpot Marketplace and select Install app, or open {APP_URL} and choose Install with HubSpot.",
             "Sign in to HubSpot, select the portal to connect, and review the requested permissions. The app asks to read and write contacts, deals, and line items, plus the matching schema scopes. Select Connect app.",
             "After authorization you land on Setup (/setup).",
             "Open Settings (/settings). In the Mindbody connection section enter Site ID, API key, staff email, and staff password. Select Save connection.",
@@ -231,7 +231,7 @@ def build():
         [
             "To update the card or open invoices: Billing → Stripe Customer Portal.",
             "To cancel but keep the app installed: cancel on Billing. Access continues until the end of the current trial or paid period. Stripe does not charge again after that period ends.",
-            "To uninstall from HubSpot: Settings → Integrations → Connected apps → Mindbody Sync → Uninstall. Sync stops immediately. Stripe keeps the current period and does not charge again after it ends. Reinstall the same portal before that date to keep the same plan.",
+            "To uninstall from HubSpot: Settings → Integrations → Connected apps → MethodData Sync For Mindbody → Uninstall. Sync stops immediately. Stripe keeps the current period and does not charge again after it ends. Reinstall the same portal before that date to keep the same plan.",
             "To stop syncing without uninstalling: in Settings, turn off Contacts and Deals, then save. You can also use Update connection to remove or replace Mindbody credentials. Records already created in HubSpot stay in HubSpot.",
             f"To request deletion of data stored by the app (tokens, Mindbody credentials, sync logs), email {SUPPORT} after uninstalling. See the Privacy Policy. Stripe and HubSpot keep data according to their own terms.",
         ],

@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/db/client";
+import { isAuthorizedCron } from "@/lib/http/cron-auth";
 import { logAppError } from "@/lib/log/safe";
 
 export const dynamic = "force-dynamic";
-
-function isProductionRuntime(): boolean {
-  return process.env.VERCEL_ENV === "production";
-}
-
-function isAuthorizedCron(request: NextRequest): boolean {
-  if (request.headers.get("x-vercel-cron") === "1") return true;
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return !isProductionRuntime();
-  const auth = request.headers.get("authorization") ?? "";
-  return auth === `Bearer ${secret}`;
-}
 
 /**
  * Lightweight DB ping so a Free-plan Supabase project does not pause.
